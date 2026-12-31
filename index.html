@@ -173,6 +173,16 @@
             background: linear-gradient(to bottom, rgba(251, 113, 133, 0.85), rgba(243, 213, 165, 0.25), transparent);
         }
 
+        /* شاشة تسجيل الدخول باليوزر والباسورد */
+        #authGate {
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+        #authGate.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
         ::-webkit-scrollbar { width: 0; height: 0; }
     </style>
 </head>
@@ -236,15 +246,43 @@
         </div>
     </div>
 
+    <!-- تسجيل دخول باليوزر والباسورد (تحديد الهوية: نودي أو جوجو) -->
+    <div id="authGate" class="fixed inset-0 z-40 flex items-center justify-center px-5 bg-[#070204]/95 backdrop-blur-2xl">
+        <div class="w-full max-w-sm hairline-card-crimson rounded-[32px] p-6 space-y-4">
+            <div class="text-center">
+                <p class="text-[11px] tracking-[0.2em] text-champagne/75 mb-1">هوية الدخول</p>
+                <h2 class="font-editorial text-3xl font-bold text-[#fff5f7]">تسجيل الدخول</h2>
+                <p class="text-xs text-[#fff5f7]/60 mt-1">ادخل بحسابك لتمييز رسائلك وإهداءاتك داخل الغرفة المشتركة</p>
+            </div>
+
+            <form onsubmit="submitUserLogin(event)" class="space-y-3">
+                <div>
+                    <label for="authUsername" class="block text-[11px] text-champagne/80 mb-1">اسم المستخدم</label>
+                    <input id="authUsername" type="text" dir="ltr" required placeholder="nodi أو jojo" class="w-full rounded-2xl bg-noir/80 border border-champagne/20 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none text-left">
+                </div>
+                <div>
+                    <label for="authPassword" class="block text-[11px] text-champagne/80 mb-1">كلمة المرور</label>
+                    <input id="authPassword" type="password" dir="ltr" required placeholder="••••••••" class="w-full rounded-2xl bg-noir/80 border border-champagne/20 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none text-left">
+                </div>
+                <p id="authError" class="text-[11px] text-roseBeam min-h-[16px] text-center"></p>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-98 transition">دخول إلى حكايتنا</button>
+            </form>
+        </div>
+    </div>
+
     <!-- التطبيق الرئيسي -->
     <div class="relative z-10 w-full max-w-md mx-auto px-4 pt-6 pb-32 min-h-dvh">
         <header class="flex items-center justify-between mb-6 pb-4 border-b border-champagne/12">
-            <h1 class="font-editorial text-3xl font-bold text-[#fff5f7] leading-none">حكايتنا</h1>
+            <div>
+                <h1 class="font-editorial text-3xl font-bold text-[#fff5f7] leading-none">حكايتنا</h1>
+                <div id="activeUserBadge" class="text-[10px] text-champagne/75 mt-1">الحساب: —</div>
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button" onclick="openSyncModal()" class="h-11 px-3 rounded-full hairline-card flex items-center gap-1.5 text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="إعدادات المزامنة">
                     <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-champagne/55"></span>
                     <span id="headerSyncText">محلي</span>
                 </button>
+                <button type="button" onclick="logoutUser()" class="h-11 px-3 rounded-full hairline-card flex items-center justify-center text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="تسجيل خروج">خروج</button>
                 <button type="button" onclick="lockSession()" class="w-11 h-11 rounded-full hairline-card flex items-center justify-center text-champagne/85 hover:border-roseBeam/50 active:scale-90 transition" aria-label="قفل التطبيق">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
                         <rect x="4" y="11" width="16" height="10" rx="2.5"/>
@@ -777,8 +815,75 @@
             dedications: 'hikayetna_lux_dedications_v1',
             bucket: 'hikayetna_lux_bucket_v1',
             customEnvelopes: 'hikayetna_lux_envelopes_v1',
-            cloudConfig: 'hikayetna_lux_cloud_cfg_v1'
+            cloudConfig: 'hikayetna_lux_cloud_cfg_v1',
+            sessionUser: 'hikayetna_lux_session_user_v1'
         };
+
+        /* حسابات الهوية داخل الغرفة المشتركة (يمكنك تعديل كلمات المرور قبل الرفع) */
+        const MEMBER_ACCOUNTS = {
+            nodi: { password: '2004', label: 'نودي' },
+            jojo: { password: '2005', label: 'جوجو' }
+        };
+
+        let currentMember = null;
+
+        function applyMemberIdentity(member) {
+            currentMember = member;
+            const badge = document.getElementById('activeUserBadge');
+            if (badge) badge.textContent = member ? `الحساب: ${member.label}` : 'الحساب: —';
+            if (member) {
+                selectWriter(member.label);
+                selectEnvelopeSender(member.label);
+            }
+        }
+
+        function checkAuthGateVisibility() {
+            const gate = document.getElementById('authGate');
+            if (!gate) return;
+            gate.classList.toggle('is-hidden', Boolean(currentMember));
+        }
+
+        function loadSavedMember() {
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEYS.sessionUser);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && MEMBER_ACCOUNTS[parsed.username]) {
+                    applyMemberIdentity({ username: parsed.username, label: MEMBER_ACCOUNTS[parsed.username].label });
+                }
+            } catch {}
+        }
+
+        function submitUserLogin(e) {
+            e.preventDefault();
+            const userInput = (document.getElementById('authUsername')?.value || '').trim().toLowerCase();
+            const passInput = (document.getElementById('authPassword')?.value || '').trim();
+            const errEl = document.getElementById('authError');
+
+            const account = MEMBER_ACCOUNTS[userInput];
+            if (!account || account.password !== passInput) {
+                if (errEl) errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+                return;
+            }
+
+            if (errEl) errEl.textContent = '';
+            const member = { username: userInput, label: account.label };
+            try { sessionStorage.setItem(STORAGE_KEYS.sessionUser, JSON.stringify({ username: userInput })); } catch {}
+            applyMemberIdentity(member);
+            checkAuthGateVisibility();
+            showToast(`أهلاً ${account.label}`);
+        }
+
+        function logoutUser() {
+            try { sessionStorage.removeItem(STORAGE_KEYS.sessionUser); } catch {}
+            applyMemberIdentity(null);
+            const u = document.getElementById('authUsername');
+            const p = document.getElementById('authPassword');
+            if (u) u.value = '';
+            if (p) p.value = '';
+            checkAuthGateVisibility();
+            showToast('تم تسجيل الخروج');
+        }
 
         const PINNED_MEMORY = {
             id: 'pinned-first-meeting',
@@ -1085,8 +1190,9 @@
         }
 
         function openComposerModal() {
-            activeEnvelopeSender = 'نودي';
-            selectEnvelopeSender('نودي');
+            const defaultSender = currentMember?.label || 'نودي';
+            activeEnvelopeSender = defaultSender;
+            selectEnvelopeSender(defaultSender);
             const m = document.getElementById('composerModal');
             if (m) {
                 m.classList.remove('hidden');
@@ -1750,6 +1856,9 @@
             resizeHeartsCanvas();
             initHearts();
             animateHearts();
+
+            loadSavedMember();
+            checkAuthGateVisibility();
 
             loadCustomEnvelopes();
             loadMemories();
