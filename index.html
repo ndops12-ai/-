@@ -168,6 +168,10 @@
         #toast {
             transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
         }
+        #toast.is-visible {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
 
         .editorial-spine {
             background: linear-gradient(to bottom, rgba(251, 113, 133, 0.85), rgba(243, 213, 165, 0.25), transparent);
@@ -182,6 +186,18 @@
             pointer-events: none;
         }
 
+        #lockOverlay.is-unlocked {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .nav-btn.is-active {
+            background: linear-gradient(135deg, rgba(185, 28, 60, 0.55), rgba(251, 113, 133, 0.22));
+            color: #fff5f7;
+            border: 1px solid rgba(251, 113, 133, 0.4);
+        }
+
         ::-webkit-scrollbar { width: 0; height: 0; }
     </style>
 </head>
@@ -191,8 +207,9 @@
     <div class="editorial-grain" aria-hidden="true"></div>
 
     <!-- إشعار عائم -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 z-[120] pointer-events-none">
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 z-[120] pointer-events:none">
         <div class="hairline-card-crimson rounded-full px-5 py-2 text-xs font-medium text-[#fff5f7] flex items-center gap-2 whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-roseBeam"></span>
             <div id="toastMessage">تم الحفظ</div>
         </div>
     </div>
@@ -246,7 +263,7 @@
     </div>
 
     <!-- تسجيل دخول باليوزر والباسورد -->
-    <div id="authGate" class="fixed inset-0 z-40 flex items-center justify-center px-5 bg-[#070204]/95 backdrop-blur-2xl">
+    <div id="authGate" class="fixed inset-0 z-40 flex items-center justify-center px-5 bg-[#070204]/95 backdrop-blur-2xl is-hidden">
         <div class="w-full max-w-sm hairline-card-crimson rounded-[32px] p-6 space-y-4">
             <div class="text-center">
                 <p class="text-[11px] tracking-[0.2em] text-champagne/75 mb-1">هوية الدخول</p>
@@ -277,9 +294,9 @@
                 <div id="activeUserBadge" class="text-[10px] text-champagne/75 mt-1">الحساب: —</div>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="openSyncModal()" class="h-11 px-3 rounded-full hairline-card flex items-center gap-1.5 text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="ربط حساباتكم">
+                <button type="button" onclick="openSyncModal()" class="h-11 px-3 rounded-full hairline-card flex items-center gap-1.5 text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="حالة التوصيل">
                     <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-champagne/55"></span>
-                    <span id="headerSyncText">على جهازي</span>
+                    <span id="headerSyncText">جاري الربط</span>
                 </button>
                 <button type="button" onclick="logoutUser()" class="h-11 px-3 rounded-full hairline-card flex items-center justify-center text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="تسجيل خروج">خروج</button>
                 <button type="button" onclick="lockSession()" class="w-11 h-11 rounded-full hairline-card flex items-center justify-center text-champagne/85 hover:border-roseBeam/50 active:scale-90 transition" aria-label="قفل التطبيق">
@@ -476,9 +493,9 @@
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs text-champagne/85 font-medium">توصيل الرسائل بينكم</div>
-                        <div id="moreSyncStatus" class="text-[11px] text-[#fff5f7]/55 mt-0.5">محفوظ على هذا الجهاز حالياً</div>
+                        <div id="moreSyncStatus" class="text-[11px] text-[#fff5f7]/55 mt-0.5">جاري الربط بالغرفة المشتركة...</div>
                     </div>
-                    <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl bg-crimsonAccent/85 border border-roseBeam/35 text-[11px] font-semibold text-[#fff5f7] hover:bg-crimsonAccent transition">ربط الغرفة</button>
+                    <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl bg-crimsonAccent/85 border border-roseBeam/35 text-[11px] font-semibold text-[#fff5f7] hover:bg-crimsonAccent transition">حالة الغرفة</button>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-champagne/10">
                     <span class="text-[11px] text-[#fff5f7]/60">ملف JSON</span>
@@ -501,1262 +518,758 @@
             <p class="text-[11px] tracking-[0.2em] text-champagne/75 text-center mb-1">رسالة مختومة بقلب</p>
             <h3 id="modalTitle" class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-1"></h3>
             <p id="modalMeta" class="text-[11px] text-champagne/75 text-center mb-4"></p>
-            <div class="rounded-2xl bg-noir/65 border border-champagne/15 p-5 max-h-[48vh] overflow-y-auto">
-                <p id="modalBody" class="font-editorial text-xl text-[#fff5f7] leading-[2.1] text-center whitespace-pre-line"></p>
+            <div class="rounded-2xl bg-noir/70 border border-champagne/15 p-4 max-h-[52dvh] overflow-y-auto">
+                <p id="modalBody" class="font-editorial text-xl text-[#fff5f7] leading-[1.95] whitespace-pre-line"></p>
             </div>
-            <div class="mt-5 flex gap-2.5">
-                <button type="button" onclick="copyActiveLetter()" class="flex-1 py-2.5 rounded-xl hairline-card text-xs font-semibold text-champagne active:scale-95 transition">نسخ الرسالة</button>
-                <button type="button" onclick="closeLetterModal()" class="flex-1 py-2.5 rounded-xl bg-crimsonAccent text-xs font-semibold text-[#fff5f7] active:scale-95 transition">إغلاق</button>
+            <div class="mt-4 flex items-center justify-between gap-2">
+                <button type="button" id="modalDeleteBtn" class="hidden px-3.5 py-2 rounded-xl bg-noir/80 border border-roseBeam/35 text-xs text-roseBeam hover:bg-crimsonAccent/20 transition">حذف الرسالة</button>
+                <button type="button" onclick="closeLetterModal()" class="flex-1 py-2.5 rounded-xl bg-crimsonAccent text-xs font-semibold text-[#fff5f7]">أغلقي المظروف</button>
             </div>
         </div>
     </div>
 
-    <!-- نافذة إرسال ظرف جديد -->
+    <!-- نافذة إنشاء رسالة / ظرف جديد -->
     <div id="composerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-[#070204]/85 backdrop-blur-xl">
         <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative">
             <button type="button" onclick="closeComposerModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-noir/60 border border-champagne/20 text-champagne flex items-center justify-center" aria-label="إغلاق">✕</button>
-            <div class="flex items-center justify-center gap-2 mb-1">
-                <svg class="w-5 h-4 text-champagne" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <rect x="2" y="2.5" width="24" height="17" rx="3.5"/>
-                    <path d="M2.5 5.2 14 12.6 25.5 5.2"/>
-                    <path d="M14 15.8c0 0-2.5-1.5-2.5-3a1.3 1.3 0 0 1 2.5-.65A1.3 1.3 0 0 1 16.5 12.8c0 1.5-2.5 3-2.5 3Z" fill="#fb7185" stroke="none"/>
-                </svg>
-                <span class="text-[11px] tracking-[0.18em] text-champagne/80">ختم قلب جديد</span>
-            </div>
-            <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-4">إضافة رسالة / ظرف جديد</h3>
-
-            <form onsubmit="submitCustomEnvelope(event)" class="space-y-3">
-                <div>
-                    <label class="block text-[11px] text-champagne/75 mb-1.5">المرسل</label>
-                    <div class="grid grid-cols-2 rounded-2xl bg-noir/80 p-1 border border-champagne/18">
-                        <button type="button" id="senderNodi" onclick="selectEnvelopeSender('نودي')" class="py-2 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition">نودي</button>
-                        <button type="button" id="senderJojo" onclick="selectEnvelopeSender('جوجو')" class="py-2 rounded-xl text-xs font-semibold text-[#fff5f7]/65 hover:text-[#fff5f7] transition">جوجو</button>
-                    </div>
+            <p class="text-[11px] tracking-[0.2em] text-champagne/75 text-center mb-1">مظروف جديد</p>
+            <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-4">اكتب رسالة لـ حكايتنا</h3>
+            <form onsubmit="submitCustomLetter(event)" class="space-y-3">
+                <input id="letterTitleInput" type="text" required placeholder="عنوان الظرف (مثال: لما تشتاقين لي...)" class="w-full rounded-2xl bg-noir/80 border border-champagne/20 focus:border-roseBeam px-4 py-2.5 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none">
+                <input id="letterSubtitleInput" type="text" placeholder="وصف قصير (اختياري)" class="w-full rounded-2xl bg-noir/80 border border-champagne/20 focus:border-roseBeam px-4 py-2.5 text-xs text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none">
+                <div class="flex rounded-xl bg-noir/80 p-1 border border-champagne/15">
+                    <button type="button" id="letterSenderNodi" onclick="selectLetterSender('نودي')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition">من نودي</button>
+                    <button type="button" id="letterSenderJojo" onclick="selectLetterSender('جوجو')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition">من جوجو</button>
                 </div>
-
-                <div>
-                    <label for="envTitle" class="block text-[11px] text-champagne/75 mb-1">عنوان الظرف</label>
-                    <input id="envTitle" type="text" required placeholder="مثال: متى ما تشتاق لصوتي.." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition">
-                </div>
-
-                <div>
-                    <label for="envBody" class="block text-[11px] text-champagne/75 mb-1">نص الرسالة</label>
-                    <textarea id="envBody" rows="4" required placeholder="اكتب كلامك من القلب..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition resize-none"></textarea>
-                </div>
-
-                <div class="flex gap-2.5 pt-1">
-                    <button type="button" onclick="closeComposerModal()" class="flex-1 py-2.5 rounded-xl hairline-card text-xs font-semibold text-champagne active:scale-95 transition">إلغاء</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-95 transition">إرسال وختم الظرف</button>
-                </div>
+                <textarea id="letterBodyInput" rows="5" required placeholder="اكتب رسالتك هنا..." class="w-full rounded-2xl bg-noir/80 border border-champagne/20 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none resize-none"></textarea>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-98 transition">ختم وإرسال الرسالة</button>
             </form>
         </div>
     </div>
 
-    <!-- نافذة التوصيل الفوري -->
+    <!-- نافذة حالة الغرفة المشتركة -->
     <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-[#070204]/85 backdrop-blur-xl">
-        <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative">
+        <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative space-y-4">
             <button type="button" onclick="closeSyncModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-noir/60 border border-champagne/20 text-champagne flex items-center justify-center" aria-label="إغلاق">✕</button>
-            <p class="text-[11px] tracking-[0.18em] text-champagne/75 text-center mb-1">توصيل فوري</p>
-            <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-2">ربط مع جوجو</h3>
-            <p class="text-xs text-[#fff5f7]/70 text-center leading-relaxed mb-5">
-                الغرفة مجهزة للتوصيل الفوري بينكم؛ أي إهداء أو ظرف أو ذكرى تنشرها توصل للثاني مباشرة.
-            </p>
-
-            <div class="rounded-2xl bg-noir/70 border border-champagne/18 p-4 mb-4 text-center space-y-1">
-                <div id="roomReadyBadge" class="text-xs font-semibold text-champagne">غرفة نودي وجوجو</div>
-                <div id="roomReadyHint" class="text-[11px] text-[#fff5f7]/60">متصل تلقائياً بالغرفة المشتركة.</div>
+            <div class="text-center">
+                <p class="text-[11px] tracking-[0.2em] text-champagne/75 mb-1">المزامنة الفورية</p>
+                <h3 class="font-editorial text-2xl font-bold text-[#fff5f7]">غرفة نودي وجوجو</h3>
+                <p class="text-xs text-[#fff5f7]/60 mt-1">الاتصال مفعّل تلقائياً بدون أي إعدادات يدوية</p>
             </div>
-
-            <div class="flex gap-2.5 pt-1">
-                <button type="button" onclick="disconnectCloudSync()" class="px-4 py-2.5 rounded-xl hairline-card text-xs text-roseBeam active:scale-95 transition">إيقاف</button>
-                <button type="button" onclick="enablePresetRoomSync()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-95 transition">تفعيل التوصيل</button>
+            <div class="rounded-2xl bg-noir/75 border border-champagne/15 p-3.5 text-xs space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-champagne/75">الغرفة:</span>
+                    <span dir="ltr" class="font-mono text-[#fff5f7]">nodi-jojo-4009</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-champagne/75">المشروع:</span>
+                    <span dir="ltr" class="font-mono text-[#fff5f7]">kaytna</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-champagne/75">الحالة:</span>
+                    <span id="modalSyncState" class="text-roseBeam font-medium">جاري التوصيل...</span>
+                </div>
             </div>
+            <button type="button" onclick="reconnectLiveRoom(true)" class="w-full py-2.5 rounded-xl bg-crimsonAccent text-xs font-semibold text-[#fff5f7]">إعادة فحص الاتصال</button>
         </div>
     </div>
 
     <!-- شريط التنقل السفلي -->
-    <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-md luxury-dock rounded-[26px] px-2 py-1.5">
-        <div class="grid grid-cols-5 gap-1">
-            <button type="button" data-nav="home" onclick="navigate('home')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-roseBeam bg-crimsonAccent/20 transition">
-                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-                <span class="text-[10px] font-medium">الرئيسية</span>
-            </button>
-            <button type="button" data-nav="timeline" onclick="navigate('timeline')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
-                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <path d="M12 3v18M3 12h18M6.5 6.5l11 11M17.5 6.5l-11 11"/>
-                </svg>
-                <span class="text-[10px] font-medium">ذكرياتنا</span>
-            </button>
-            <button type="button" data-nav="letters" onclick="navigate('letters')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
-                <svg class="w-6 h-5 mb-0.5" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <rect x="2" y="2.5" width="24" height="17" rx="3.5"/>
-                    <path d="M2.5 5.2 14 12.6 25.5 5.2"/>
-                    <path d="M14 15.8c0 0-2.5-1.5-2.5-3a1.3 1.3 0 0 1 2.5-.65A1.3 1.3 0 0 1 16.5 12.8c0 1.5-2.5 3-2.5 3Z" fill="#fb7185" stroke="none"/>
-                </svg>
-                <span class="text-[10px] font-medium">الرسائل</span>
-            </button>
-            <button type="button" data-nav="reasons" onclick="navigate('reasons')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
-                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <path d="M12 20.5s-7.5-4.7-7.5-10.2A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 3.5c0 5.5-7.5 10.2-7.5 10.2Z"/>
-                    <path d="M8.5 11.5h2l1.2-2.2 1.6 4.2 1-2h1.2"/>
-                </svg>
-                <span class="text-[10px] font-medium">ليش أحبك؟</span>
-            </button>
-            <button type="button" data-nav="more" onclick="navigate('more')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
-                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/>
-                </svg>
-                <span class="text-[10px] font-medium">أكثر</span>
-            </button>
-        </div>
+    <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md luxury-dock rounded-full p-1.5 grid grid-cols-5 gap-1">
+        <button type="button" data-nav="home" onclick="navigate('home')" class="nav-btn is-active py-2.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#fff5f7]/70 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+            <span>الرئيسية</span>
+        </button>
+        <button type="button" data-nav="timeline" onclick="navigate('timeline')" class="nav-btn py-2.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#fff5f7]/70 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg>
+            <span>ذكرياتنا</span>
+        </button>
+        <button type="button" data-nav="letters" onclick="navigate('letters')" class="nav-btn py-2.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#fff5f7]/70 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <span>الرسائل</span>
+        </button>
+        <button type="button" data-nav="reasons" onclick="navigate('reasons')" class="nav-btn py-2.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#fff5f7]/70 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>أحبك</span>
+        </button>
+        <button type="button" data-nav="more" onclick="navigate('more')" class="nav-btn py-2.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#fff5f7]/70 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+            <span>أكثر</span>
+        </button>
     </nav>
 
-    <script>
-        /* =================================================================
-           الثوابت والمحتوى الأساسي
-           ================================================================= */
-        const PASSCODE = '4009';
-        const FIRST_MEETING = new Date('2026-12-17T00:00:00');
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, doc, setDoc, onSnapshot, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const APP_LOCK_PIN = "4009";
+        const USER_CREDENTIALS = {
+            nodi: { password: "2004", name: "نودي" },
+            jojo: { password: "2005", name: "جوجو" }
+        };
 
         const STORAGE_KEYS = {
-            sessionUser: 'hikayetna_session_user_v1',
-            customEnvelopes: 'hikayetna_custom_envelopes_v1',
-            memories: 'hikayetna_memories_v1',
-            dedications: 'hikayetna_dedications_v1',
-            bucket: 'hikayetna_bucket_v1',
-            cloudConfig: 'hikayetna_cloud_config_v1'
+            sessionUser: "hika_session_user_v1",
+            memories: "hika_memories_v1",
+            customLetters: "hika_custom_letters_v1",
+            dedications: "hika_dedications_v1",
+            bucket: "hika_bucket_v1",
+            deck: "hika_deck_v1",
+            unlocked: "hika_unlocked_v1",
+            seenDigest: "hika_seen_digest_v1"
         };
 
-        /* إعداد غرفة المفاجأة الجاهزة */
         const PRESET_ROOM = {
-            apiKey: 'AIzaSyCQsYu9BZ7rB8ypV0z-AtQ8doEh6qHkXvc',
-            authDomain: 'kaytna.firebaseapp.com',
-            projectId: 'kaytna',
-            appId: '1:933640714232:web:c4486e96b7d4761e7f880d',
-            roomId: 'nodi-jojo-4009'
+            roomId: "nodi-jojo-4009",
+            firebaseConfig: {
+                apiKey: "AIzaSyCQsYu9BZ7rB8ypV0z-AtQ8doEh6qHkXvc",
+                authDomain: "kaytna.firebaseapp.com",
+                projectId: "kaytna",
+                storageBucket: "kaytna.firebasestorage.app",
+                messagingSenderId: "933640714232",
+                appId: "1:933640714232:web:c4486e96b7d4761e7f880d"
+            }
         };
 
-        /* حسابات الهوية داخل الغرفة المشتركة */
-        const MEMBER_ACCOUNTS = {
-            nodi: { password: '2004', label: 'نودي' },
-            jojo: { password: '2005', label: 'جوجو' }
-        };
+        const FIRST_MEET_DATE = new Date("2026-12-17T00:00:00+03:00");
 
         const LOVE_NOTES = [
-            'وجودك في حياتي هو أهدأ وأجمل قرار اتخذه قلبي.',
-            'حتى في أبسط تفاصيل يومك، تبقين الأقرب والأغلى يا جوجو.',
-            'كل ثانية تمر وأنا ممتن إن حكايتنا بدأت.',
-            'ضحكتك لحالها تكفي تغيّر مزاج اليوم كله.'
+            "وجودك في حياتي هو أجمل صدفة صارت لي، وكل يوم معك يثبت إن قلبي أحسن الاختيار.",
+            "يا جوجو، ضحكتك لحالها تكفي تبدّل مزاج يوم كامل من أوله لآخره.",
+            "مو بس أحبك، أنا أرتاح لك، وأغار عليك، وأشوف فيك بيتي الآمن."
         ];
 
         const VERBATIM_LETTERS = [
-            {
-                title: 'متى ما ضاق صدرك..',
-                body: 'خذي نفساً عميقاً وتذكري إن فيه قلب هنا يدعي لك في كل وقت، وإن أي ضيقة مهما كبرت مصيرها تعدي وأنا جنبك.'
-            },
-            {
-                title: 'متى ما اشتقتي لصوتي..',
-                body: 'غمضي عيونك واسمعي الكلام اللي ما ينقال إلا لك: أنتِ أول من يخطر في بالي وأجمل من يسكنه.'
-            },
-            {
-                title: 'متى ما حسيتي إنك تعبانة..',
-                body: 'مو لازم تثبتين شيء لأحد اليوم؛ ارتاحي، واعتبري هالصفحة بيتك الدافي اللي ما يطلب منك أي جهد.'
-            },
-            {
-                title: 'متى ما شكيتي في غلاتك..',
-                body: 'لو عادت الأيام ألف مرة، ولو تغيّر كل شيء، يظل مكانك في قلبي ثابت ما يزاحمه أحد.'
-            },
-            {
-                title: 'متى ما فرحتي..',
-                body: 'فرحتك عندي أضعاف فرحتي، وأتمنى أشوف أثر هالابتسامة في عيونك دايم بدون نهاية.'
-            },
-            {
-                title: 'رسالة لكل يوم..',
-                body: 'شكراً لأنك جوجو، ولأنك أضفتِ لمعنى الوفاء والسكينة وجهاً أحبه كل يوم أكثر.'
-            }
+            { id: "v1", title: "لما تشتاقين لي", subtitle: "ظرف مختوم بالوفاء", sender: "نودي", body: "غمّضي عيونك ثانية؛ أنا معك في كل تفصيلة، وما بيني وبينك إلا دعوة صادقة تحفظك." },
+            { id: "v2", title: "لما يثقل عليك اليوم", subtitle: "كلمة تطمين", sender: "نودي", body: "خذي نفس عميق، مو لازم تحلين كل شيء اليوم. اسندي تعبك عليّ وخلّينا نعديها سوا." }
         ];
 
         const REASONS = [
-            'لأن حضورك يختصر كل المسافات ويصنع طمأنينة فورية.',
-            'لأنك تفهمين التفاصيل الصغيرة اللي يمر عليها غيرك بدون انتباه.',
-            'لأن طيبتك حقيقية وغير متكلفة.',
-            'لأنك تجعلين الأيام العادية تستحق أن تُروى.',
-            'لأن صوتك ورسائلك تغيّر إيقاع اليوم كله.',
-            'لأنك صادقة مع نفسك ومع من تحبين.',
-            'لأن وجودك علّمني معنى الاهتمام الهادئ.',
-            'لأنك تجمعين بين الرقة وقوة الموقف في الوقت نفسه.'
+            "لأن قلبك نقي بطريقة تخلّي الدنيا أهدأ.",
+            "لأن حضورك البسيط يغني عن ألف كلام.",
+            "لأنك تعرفين تطمّنيني حتى من بعيد.",
+            "لأن تفاصيلك الصغيرة دايم تسرق انتباهي."
         ];
 
-        const PINNED_MEMORY = {
-            id: 'pinned-first-meeting',
-            title: 'أول لقى بينا',
-            story: 'اللحظة التي استهلت بها حكايتنا الحلوة بين نودي وجوجو.',
-            author: 'نودي',
-            stamp: '2026 . 12 . 17',
-            pinned: true
+        const DEFAULT_MEMORIES = [
+            { id: "m1", title: "أول لقى بينا", story: "اليوم اللي انكتب فيه أول سطر في حكايتنا.", writer: "نودي", date: "17 ديسمبر 2026" }
+        ];
+
+        const DEFAULT_DEDICATIONS = [
+            { id: "d1", title: "إهداء البداية", url: "https://open.spotify.com", message: "أغنية تذكّرني بأول حديث طويل جمعنا.", sender: "نودي" }
+        ];
+
+        const DEFAULT_BUCKET = [
+            { id: "b1", text: "سفرة هادئة نشوف فيها البحر مع بعض", done: false },
+            { id: "b2", text: "نحتفل بذكرى أول لقاء في مكان نحبه", done: false }
+        ];
+
+        const app = initializeApp(PRESET_ROOM.firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let selectedWriter = "نودي";
+        let selectedLetterSender = "نودي";
+        let loveNoteIdx = 0;
+        let currentReasonText = "";
+        let deck = [];
+        let unsubscribeRoom = null;
+        let initialRoomSnapshot = true;
+        let suppressNextPush = false;
+
+        function loadJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function saveJson(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        function escapeHtml(str = "") {
+            return String(str)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toastMessage").textContent = msg;
+            toast.classList.add("is-visible");
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => toast.classList.remove("is-visible"), 3600);
+        }
+
+        function setSyncIndicator(state, label) {
+            const dot = document.getElementById("headerSyncDot");
+            const txt = document.getElementById("headerSyncText");
+            const more = document.getElementById("moreSyncStatus");
+            const modalState = document.getElementById("modalSyncState");
+
+            dot.className = "w-2 h-2 rounded-full " + (
+                state === "live" ? "bg-emerald-400" :
+                state === "err" ? "bg-roseBeam" : "bg-champagne/65"
+            );
+            txt.textContent = label;
+            if (more) more.textContent = label;
+            if (modalState) modalState.textContent = label;
+        }
+
+        function getRoomStatePayload() {
+            return {
+                memories: loadJson(STORAGE_KEYS.memories, DEFAULT_MEMORIES),
+                customLetters: loadJson(STORAGE_KEYS.customLetters, []),
+                dedications: loadJson(STORAGE_KEYS.dedications, DEFAULT_DEDICATIONS),
+                bucket: loadJson(STORAGE_KEYS.bucket, DEFAULT_BUCKET),
+                updatedBy: currentUser?.name || "حكايتنا",
+                updatedAt: serverTimestamp()
+            };
+        }
+
+        function buildDigest(data) {
+            const m = (data.memories || []).length;
+            const l = (data.customLetters || []).length;
+            const d = (data.dedications || []).length;
+            const b = (data.bucket || []).length;
+            return `${m}:${l}:${d}:${b}:${data.updatedBy || ""}`;
+        }
+
+        async function pushRoomState(toastMsg) {
+            const payload = getRoomStatePayload();
+            try {
+                suppressNextPush = true;
+                await setDoc(doc(db, "rooms", PRESET_ROOM.roomId), payload, { merge: true });
+                saveJson(STORAGE_KEYS.seenDigest, buildDigest(payload));
+                setSyncIndicator("live", "متصل مباشرة");
+                if (toastMsg) showToast(toastMsg);
+            } catch (err) {
+                suppressNextPush = false;
+                setSyncIndicator("err", "تعذر المزامنة");
+                showToast(err?.code === "permission-denied" ? "تحقق من قواعد Firestore" : "تعذر الحفظ السحابي");
+            }
+        }
+
+        async function reconnectLiveRoom(notify = false) {
+            setSyncIndicator("sync", "جاري الربط...");
+            try {
+                if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+                if (unsubscribeRoom) unsubscribeRoom();
+                initialRoomSnapshot = true;
+
+                unsubscribeRoom = onSnapshot(doc(db, "rooms", PRESET_ROOM.roomId), (snap) => {
+                    setSyncIndicator("live", "متصل مباشرة");
+                    if (!snap.exists()) {
+                        pushRoomState();
+                        return;
+                    }
+                    const remote = snap.data() || {};
+                    const digest = buildDigest(remote);
+                    const prevDigest = loadJson(STORAGE_KEYS.seenDigest, "");
+
+                    if (Array.isArray(remote.memories)) saveJson(STORAGE_KEYS.memories, remote.memories);
+                    if (Array.isArray(remote.customLetters)) saveJson(STORAGE_KEYS.customLetters, remote.customLetters);
+                    if (Array.isArray(remote.dedications)) saveJson(STORAGE_KEYS.dedications, remote.dedications);
+                    if (Array.isArray(remote.bucket)) saveJson(STORAGE_KEYS.bucket, remote.bucket);
+
+                    renderAll();
+
+                    if (!initialRoomSnapshot && !suppressNextPush && digest !== prevDigest && remote.updatedBy && remote.updatedBy !== currentUser?.name) {
+                        showToast(`تحديث جديد من ${remote.updatedBy}`);
+                    }
+                    suppressNextPush = false;
+                    initialRoomSnapshot = false;
+                    saveJson(STORAGE_KEYS.seenDigest, digest);
+                }, (err) => {
+                    setSyncIndicator("err", err?.code === "permission-denied" ? "صلاحيات مرفوضة" : "غير متصل");
+                });
+
+                if (notify) showToast("تم تحديث حالة الغرفة");
+            } catch {
+                setSyncIndicator("err", "تأكد من Anonymous Auth");
+            }
+        }
+
+        /* القفل والدخول */
+        let pinBuffer = "";
+        function updatePinPips() {
+            const pips = document.querySelectorAll("#pinRow .pin-pip");
+            pips.forEach((pip, i) => {
+                const filled = i < pinBuffer.length;
+                pip.classList.toggle("bg-roseBeam", filled);
+                pip.classList.toggle("border-roseBeam", filled);
+                pip.classList.toggle("scale-125", filled);
+            });
+        }
+
+        window.enterDigit = function (d) {
+            if (pinBuffer.length >= 4) return;
+            pinBuffer += d;
+            updatePinPips();
+            if (pinBuffer.length === 4) {
+                if (pinBuffer === APP_LOCK_PIN) {
+                    sessionStorage.setItem(STORAGE_KEYS.unlocked, "1");
+                    document.getElementById("lockOverlay").classList.add("is-unlocked");
+                    document.getElementById("lockStatus").textContent = "أدخلي الرقم السري لفتح الصفحات الخاصة";
+                    pinBuffer = "";
+                    updatePinPips();
+                    checkUserAuth();
+                } else {
+                    const row = document.getElementById("pinRow");
+                    row.classList.add("is-shaking");
+                    document.getElementById("lockStatus").textContent = "الرقم السري غير صحيح";
+                    setTimeout(() => {
+                        row.classList.remove("is-shaking");
+                        pinBuffer = "";
+                        updatePinPips();
+                    }, 450);
+                }
+            }
         };
 
-        let currentMember = null;
+        window.deleteDigit = function () {
+            pinBuffer = pinBuffer.slice(0, -1);
+            updatePinPips();
+        };
 
-        function applyMemberIdentity(member) {
-            currentMember = member;
-            const badge = document.getElementById('activeUserBadge');
-            if (badge) badge.textContent = member ? `الحساب: ${member.label}` : 'الحساب: —';
-            if (member) {
-                selectWriter(member.label);
-                selectEnvelopeSender(member.label);
+        window.resetPin = function () {
+            pinBuffer = "";
+            updatePinPips();
+        };
+
+        window.lockSession = function () {
+            sessionStorage.removeItem(STORAGE_KEYS.unlocked);
+            document.getElementById("lockOverlay").classList.remove("is-unlocked");
+        };
+
+        function checkUserAuth() {
+            const saved = sessionStorage.getItem(STORAGE_KEYS.sessionUser);
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                applyUserBadge();
+                document.getElementById("authGate").classList.add("is-hidden");
+                reconnectLiveRoom(false);
+            } else {
+                document.getElementById("authGate").classList.remove("is-hidden");
             }
         }
 
-        function checkAuthGateVisibility() {
-            const gate = document.getElementById('authGate');
-            if (!gate) return;
-            gate.classList.toggle('is-hidden', Boolean(currentMember));
+        function applyUserBadge() {
+            const badge = document.getElementById("activeUserBadge");
+            badge.textContent = currentUser ? `الحساب: ${currentUser.name}` : "الحساب: —";
+            if (currentUser) {
+                selectedWriter = currentUser.name;
+                selectedLetterSender = currentUser.name;
+                selectWriter(currentUser.name);
+                selectLetterSender(currentUser.name);
+            }
         }
 
-        function loadSavedMember() {
-            try {
-                const raw = sessionStorage.getItem(STORAGE_KEYS.sessionUser);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (parsed && MEMBER_ACCOUNTS[parsed.username]) {
-                    applyMemberIdentity({ username: parsed.username, label: MEMBER_ACCOUNTS[parsed.username].label });
-                }
-            } catch {}
-        }
-
-        function submitUserLogin(e) {
+        window.submitUserLogin = function (e) {
             e.preventDefault();
-            const userInput = (document.getElementById('authUsername')?.value || '').trim().toLowerCase();
-            const passInput = (document.getElementById('authPassword')?.value || '').trim();
-            const errEl = document.getElementById('authError');
-
-            const account = MEMBER_ACCOUNTS[userInput];
-            if (!account || account.password !== passInput) {
-                if (errEl) errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+            const u = document.getElementById("authUsername").value.trim().toLowerCase();
+            const p = document.getElementById("authPassword").value;
+            const acc = USER_CREDENTIALS[u];
+            if (!acc || acc.password !== p) {
+                document.getElementById("authError").textContent = "اسم المستخدم أو كلمة المرور غير صحيحة";
                 return;
             }
+            document.getElementById("authError").textContent = "";
+            currentUser = { username: u, name: acc.name };
+            sessionStorage.setItem(STORAGE_KEYS.sessionUser, JSON.stringify(currentUser));
+            applyUserBadge();
+            document.getElementById("authGate").classList.add("is-hidden");
+            reconnectLiveRoom(false);
+            showToast(`أهلاً ${acc.name}`);
+        };
 
-            if (errEl) errEl.textContent = '';
-            const member = { username: userInput, label: account.label };
-            try { sessionStorage.setItem(STORAGE_KEYS.sessionUser, JSON.stringify({ username: userInput })); } catch {}
-            applyMemberIdentity(member);
-            checkAuthGateVisibility();
-            showToast(`أهلاً ${account.label}`);
+        window.logoutUser = function () {
+            sessionStorage.removeItem(STORAGE_KEYS.sessionUser);
+            currentUser = null;
+            applyUserBadge();
+            document.getElementById("authGate").classList.remove("is-hidden");
+        };
+
+        /* التنقل */
+        window.navigate = function (tab) {
+            document.querySelectorAll(".screen").forEach(s => s.classList.remove("is-active"));
+            document.getElementById("screen-" + tab)?.classList.add("is-active");
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("is-active", b.dataset.nav === tab));
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        /* العداد */
+        function updateCounter() {
+            const now = new Date();
+            const diff = Math.max(0, now - FIRST_MEET_DATE);
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+
+            document.getElementById("tDays").textContent = days;
+            document.getElementById("tHours").textContent = String(hours).padStart(2, "0");
+            document.getElementById("tMins").textContent = String(mins).padStart(2, "0");
+            document.getElementById("tSecs").textContent = String(secs).padStart(2, "0");
+            document.getElementById("milestoneLabel").textContent = days === 0 ? "اليوم الأول" : `${days} يوم معاً`;
         }
 
-        function logoutUser() {
-            try { sessionStorage.removeItem(STORAGE_KEYS.sessionUser); } catch {}
-            applyMemberIdentity(null);
-            const u = document.getElementById('authUsername');
-            const p = document.getElementById('authPassword');
-            if (u) u.value = '';
-            if (p) p.value = '';
-            checkAuthGateVisibility();
-            showToast('تم تسجيل الخروج');
+        window.cycleLoveNote = function () {
+            loveNoteIdx = (loveNoteIdx + 1) % LOVE_NOTES.length;
+            document.getElementById("dailyLoveNote").textContent = LOVE_NOTES[loveNoteIdx];
+        };
+
+        /* ذكرياتنا */
+        window.selectWriter = function (name) {
+            selectedWriter = name;
+            document.getElementById("writerNodi").className = name === "نودي"
+                ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+            document.getElementById("writerJojo").className = name === "جوجو"
+                ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+        };
+
+        window.submitMemory = async function (e) {
+            e.preventDefault();
+            const title = document.getElementById("memTitle").value.trim();
+            const story = document.getElementById("memStory").value.trim();
+            if (!title || !story) return;
+
+            const memories = loadJson(STORAGE_KEYS.memories, DEFAULT_MEMORIES);
+            memories.unshift({
+                id: "m_" + Date.now(),
+                title,
+                story,
+                writer: selectedWriter,
+                date: new Date().toLocaleDateString("ar-SA", { day: "numeric", month: "long", year: "numeric" })
+            });
+            saveJson(STORAGE_KEYS.memories, memories);
+            renderTimeline();
+            document.getElementById("memTitle").value = "";
+            document.getElementById("memStory").value = "";
+            await pushRoomState("تم حفظ الذكرى ومشاركتها");
+        };
+
+        function renderTimeline() {
+            const memories = loadJson(STORAGE_KEYS.memories, DEFAULT_MEMORIES);
+            document.getElementById("timelineList").innerHTML = memories.map(m => `
+                <article class="relative hairline-card rounded-[24px] p-4">
+                    <span class="absolute -right-[21px] top-6 w-3 h-3 rounded-full bg-roseBeam ring-4 ring-noir"></span>
+                    <div class="flex items-center justify-between text-[11px] text-champagne/75 mb-1.5">
+                        <span>بقلم ${escapeHtml(m.writer)}</span>
+                        <span>${escapeHtml(m.date)}</span>
+                    </div>
+                    <h3 class="font-editorial text-xl font-bold text-[#fff5f7] mb-1">${escapeHtml(m.title)}</h3>
+                    <p class="text-sm text-[#fff5f7]/75 leading-relaxed">${escapeHtml(m.story)}</p>
+                </article>
+            `).join("");
         }
 
-        /* =================================================================
-           أدوات مساعدة وإشعارات
-           ================================================================= */
-        let toastTimer = null;
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            const label = document.getElementById('toastMessage');
-            if (!toast || !label) return;
-            label.textContent = msg;
-            toast.classList.remove('opacity-0', '-translate-y-24');
-            toast.classList.add('opacity-100', 'translate-y-0');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', '-translate-y-24');
-            }, 2400);
-        }
+        /* الرسائل */
+        window.openComposerModal = function () {
+            document.getElementById("composerModal").classList.remove("hidden");
+            document.getElementById("composerModal").classList.add("flex");
+        };
 
-        function esc(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+        window.closeComposerModal = function () {
+            document.getElementById("composerModal").classList.add("hidden");
+            document.getElementById("composerModal").classList.remove("flex");
+        };
 
-        function copyTextToClipboard(text, successMsg) {
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                showToast(successMsg);
-            } catch {
-                showToast('تعذر النسخ');
+        window.selectLetterSender = function (name) {
+            selectedLetterSender = name;
+            document.getElementById("letterSenderNodi").className = name === "نودي"
+                ? "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+            document.getElementById("letterSenderJojo").className = name === "جوجو"
+                ? "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+        };
+
+        window.submitCustomLetter = async function (e) {
+            e.preventDefault();
+            const title = document.getElementById("letterTitleInput").value.trim();
+            const subtitle = document.getElementById("letterSubtitleInput").value.trim() || "ظرف خاص";
+            const body = document.getElementById("letterBodyInput").value.trim();
+            if (!title || !body) return;
+
+            const customLetters = loadJson(STORAGE_KEYS.customLetters, []);
+            customLetters.unshift({
+                id: "l_" + Date.now(),
+                title,
+                subtitle,
+                sender: selectedLetterSender,
+                body,
+                isCustom: true
+            });
+            saveJson(STORAGE_KEYS.customLetters, customLetters);
+            renderLetters();
+            closeComposerModal();
+            document.getElementById("letterTitleInput").value = "";
+            document.getElementById("letterSubtitleInput").value = "";
+            document.getElementById("letterBodyInput").value = "";
+            await pushRoomState("تم ختم وإرسال الرسالة");
+        };
+
+        window.openLetterModal = function (id) {
+            const customLetters = loadJson(STORAGE_KEYS.customLetters, []);
+            const letter = customLetters.find(x => x.id === id) || VERBATIM_LETTERS.find(x => x.id === id);
+            if (!letter) return;
+
+            document.getElementById("modalTitle").textContent = letter.title;
+            document.getElementById("modalMeta").textContent = `${letter.subtitle || ""} • من ${letter.sender}`;
+            document.getElementById("modalBody").textContent = letter.body;
+
+            const delBtn = document.getElementById("modalDeleteBtn");
+            if (letter.isCustom) {
+                delBtn.classList.remove("hidden");
+                delBtn.onclick = async () => {
+                    const next = loadJson(STORAGE_KEYS.customLetters, []).filter(x => x.id !== letter.id);
+                    saveJson(STORAGE_KEYS.customLetters, next);
+                    renderLetters();
+                    closeLetterModal();
+                    await pushRoomState("تم حذف الرسالة");
+                };
+            } else {
+                delBtn.classList.add("hidden");
             }
+
+            document.getElementById("letterModal").classList.remove("hidden");
+            document.getElementById("letterModal").classList.add("flex");
+        };
+
+        window.closeLetterModal = function () {
+            document.getElementById("letterModal").classList.add("hidden");
+            document.getElementById("letterModal").classList.remove("flex");
+        };
+
+        function renderLetters() {
+            const customLetters = loadJson(STORAGE_KEYS.customLetters, []);
+            const all = [...customLetters, ...VERBATIM_LETTERS];
+            document.getElementById("lettersList").innerHTML = all.map(l => `
+                <button type="button" onclick="openLetterModal('${escapeHtml(l.id)}')" class="w-full hairline-card rounded-[24px] p-4 text-right hover:border-roseBeam/45 active:scale-[0.98] transition flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] text-champagne/75 mb-0.5">${escapeHtml(l.subtitle || "مظروف مختوم")} • من ${escapeHtml(l.sender)}</div>
+                        <div class="font-editorial text-xl font-bold text-[#fff5f7]">${escapeHtml(l.title)}</div>
+                    </div>
+                    <span class="text-xs text-roseBeam">افتحي</span>
+                </button>
+            `).join("");
         }
 
-        function spawnHeartBurst(ev) {
+        /* ليش أحبك */
+        function spawnBurst(ev) {
             const rect = ev?.currentTarget?.getBoundingClientRect();
-            const cx = ev?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
-            const cy = ev?.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+            const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+            const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
             for (let i = 0; i < 8; i++) {
-                const el = document.createElement('div');
-                el.className = 'burst-heart';
-                const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
-                const dist = 48 + Math.random() * 44;
-                el.style.left = cx + 'px';
-                el.style.top = cy + 'px';
-                el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
-                el.style.setProperty('--ty', Math.sin(angle) * dist - 18 + 'px');
-                el.style.setProperty('--rot', (Math.random() * 50 - 25) + 'deg');
-                el.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+                const el = document.createElement("div");
+                el.className = "burst-heart text-lg";
+                el.textContent = "♥";
+                const angle = (Math.PI * 2 * i) / 8;
+                el.style.left = cx + "px";
+                el.style.top = cy + "px";
+                el.style.setProperty("--tx", Math.cos(angle) * 70 + "px");
+                el.style.setProperty("--ty", Math.sin(angle) * 70 - 20 + "px");
+                el.style.setProperty("--rot", (Math.random() * 60 - 30) + "deg");
                 document.body.appendChild(el);
                 setTimeout(() => el.remove(), 900);
             }
         }
 
-        /* =================================================================
-           تتبع المؤشر/الإصبع
-           ================================================================= */
-        function updatePointerAura(x, y) {
-            document.documentElement.style.setProperty('--pointer-x', x + 'px');
-            document.documentElement.style.setProperty('--pointer-y', y + 'px');
-        }
-        window.addEventListener('pointermove', (e) => updatePointerAura(e.clientX, e.clientY), { passive: true });
-        window.addEventListener('touchmove', (e) => {
-            if (e.touches && e.touches[0]) {
-                updatePointerAura(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        }, { passive: true });
-
-        /* =================================================================
-           شاشة القفل (4009)
-           ================================================================= */
-        let enteredPin = '';
-        let isUnlocking = false;
-
-        function updatePinDots() {
-            const pips = document.querySelectorAll('#pinRow .pin-pip');
-            pips.forEach((pip, idx) => {
-                const filled = idx < enteredPin.length;
-                pip.classList.toggle('bg-champagne', filled);
-                pip.classList.toggle('border-champagne', filled);
-                pip.classList.toggle('scale-110', filled);
-            });
+        function initDeck() {
+            deck = loadJson(STORAGE_KEYS.deck, []);
+            if (!deck.length) reshuffleDeck(false);
         }
 
-        function setLockStatus(msg, isError = false) {
-            const statusEl = document.getElementById('lockStatus');
-            if (!statusEl) return;
-            statusEl.textContent = msg;
-            statusEl.className = isError ? 'text-xs text-roseBeam mb-7' : 'text-xs text-[#fff5f7]/50 mb-7';
-        }
+        window.reshuffleDeck = function (notify = true) {
+            deck = [...REASONS].sort(() => Math.random() - 0.5);
+            saveJson(STORAGE_KEYS.deck, deck);
+            if (notify) showToast("تمت إعادة ترتيب الأسباب");
+        };
 
-        function enterDigit(digit) {
-            if (isUnlocking || enteredPin.length >= 4) return;
-            enteredPin += String(digit);
-            updatePinDots();
-            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
+        window.drawNextReason = function (ev) {
+            if (!deck.length) reshuffleDeck(false);
+            currentReasonText = deck.pop();
+            saveJson(STORAGE_KEYS.deck, deck);
+            document.getElementById("reasonQuote").textContent = currentReasonText;
+            spawnBurst(ev);
+        };
 
-            if (enteredPin.length === 4) {
-                if (enteredPin === PASSCODE) {
-                    isUnlocking = true;
-                    setLockStatus('أهلاً بك يا جوجو...');
-                    const overlay = document.getElementById('lockOverlay');
-                    setTimeout(() => {
-                        if (overlay) {
-                            overlay.classList.add('opacity-0', 'pointer-events-none');
-                            setTimeout(() => overlay.classList.add('hidden'), 500);
-                        }
-                        enteredPin = '';
-                        updatePinDots();
-                        isUnlocking = false;
-                        showToast('تم فتح حكايتنا');
-                    }, 260);
-                } else {
-                    const pinRow = document.getElementById('pinRow');
-                    if (pinRow) {
-                        pinRow.classList.remove('is-shaking');
-                        void pinRow.offsetWidth;
-                        pinRow.classList.add('is-shaking');
-                    }
-                    setLockStatus('الرقم السري غير صحيح، حاولي مرة أخرى', true);
-                    setTimeout(() => {
-                        enteredPin = '';
-                        updatePinDots();
-                    }, 380);
-                }
-            }
-        }
+        window.copyCurrentReason = function () {
+            if (!currentReasonText) return;
+            navigator.clipboard?.writeText(currentReasonText);
+            showToast("تم نسخ السبب");
+        };
 
-        function deleteDigit() {
-            if (isUnlocking || enteredPin.length === 0) return;
-            enteredPin = enteredPin.slice(0, -1);
-            updatePinDots();
-            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
-        }
+        /* أكثر: الموسيقى والأمنيات */
+        window.switchMoreSub = function (sub) {
+            document.getElementById("sub-dedications").classList.toggle("hidden", sub !== "dedications");
+            document.getElementById("sub-bucket").classList.toggle("hidden", sub !== "bucket");
+            document.getElementById("tabDedications").className = sub === "dedications"
+                ? "py-2.5 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "py-2.5 rounded-xl text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+            document.getElementById("tabBucket").className = sub === "bucket"
+                ? "py-2.5 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition"
+                : "py-2.5 rounded-xl text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition";
+        };
 
-        function resetPin() {
-            if (isUnlocking) return;
-            enteredPin = '';
-            updatePinDots();
-            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
-        }
-
-        function lockSession() {
-            enteredPin = '';
-            isUnlocking = false;
-            updatePinDots();
-            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
-            const overlay = document.getElementById('lockOverlay');
-            if (overlay) {
-                overlay.classList.remove('hidden', 'pointer-events-none');
-                requestAnimationFrame(() => overlay.classList.remove('opacity-0'));
-            }
-            showToast('تم قفل حكايتنا');
-        }
-
-        /* =================================================================
-           التنقل بين الأقسام
-           ================================================================= */
-        function navigate(route) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('is-active'));
-            const target = document.getElementById('screen-' + route);
-            if (target) target.classList.add('is-active');
-
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                const active = btn.dataset.nav === route;
-                btn.classList.toggle('text-roseBeam', active);
-                btn.classList.toggle('bg-crimsonAccent/20', active);
-                btn.classList.toggle('text-[#fff5f7]/55', !active);
-            });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        /* =================================================================
-           العداد المباشر ورسالة اليوم
-           ================================================================= */
-        let loveNoteIdx = 0;
-        function cycleLoveNote() {
-            loveNoteIdx = (loveNoteIdx + 1) % LOVE_NOTES.length;
-            const el = document.getElementById('dailyLoveNote');
-            if (el) el.textContent = LOVE_NOTES[loveNoteIdx];
-        }
-
-        function updateCounter() {
-            const now = new Date();
-            const diff = now.getTime() - FIRST_MEETING.getTime();
-            const absDiff = Math.abs(diff);
-            const days = Math.floor(absDiff / 86400000);
-            const hours = Math.floor((absDiff % 86400000) / 3600000);
-            const mins = Math.floor((absDiff % 3600000) / 60000);
-            const secs = Math.floor((absDiff % 60000) / 1000);
-
-            const dEl = document.getElementById('tDays');
-            const hEl = document.getElementById('tHours');
-            const mEl = document.getElementById('tMins');
-            const sEl = document.getElementById('tSecs');
-            const labelEl = document.getElementById('milestoneLabel');
-
-            if (dEl) dEl.textContent = String(days);
-            if (hEl) hEl.textContent = String(hours).padStart(2, '0');
-            if (mEl) mEl.textContent = String(mins).padStart(2, '0');
-            if (sEl) sEl.textContent = String(secs).padStart(2, '0');
-
-            if (labelEl) {
-                if (diff < 0) {
-                    labelEl.textContent = `باقي ${days} يوم على أول لقاء`;
-                } else {
-                    const nextMilestone = (Math.floor(days / 30) + 1) * 30;
-                    const rem = nextMilestone - days;
-                    labelEl.textContent = `المحطة القادمة: ${nextMilestone} يوم (باقي ${rem})`;
-                }
-            }
-        }
-
-        /* =================================================================
-           الرسائل والأظرف
-           ================================================================= */
-        let customEnvelopes = [];
-        let activeEnvelopeSender = 'نودي';
-        let combinedLetters = [];
-        let activeLetterIndex = 0;
-
-        function loadCustomEnvelopes() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEYS.customEnvelopes);
-                const parsed = raw ? JSON.parse(raw) : [];
-                customEnvelopes = Array.isArray(parsed) ? parsed : [];
-            } catch {
-                customEnvelopes = [];
-            }
-        }
-
-        function saveCustomEnvelopes() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.customEnvelopes, JSON.stringify(customEnvelopes));
-            } catch {}
-        }
-
-        function buildCombinedLetters() {
-            const base = VERBATIM_LETTERS.map((l, idx) => ({
-                id: 'base-' + idx,
-                title: l.title,
-                body: l.body,
-                sender: 'نودي',
-                stamp: 'أصلية',
-                isCustom: false
-            }));
-            const extra = customEnvelopes.map(e => ({
-                id: e.id,
-                title: e.title,
-                body: e.body,
-                sender: e.sender || 'نودي',
-                stamp: e.stamp || '',
-                isCustom: true
-            }));
-            combinedLetters = [...extra, ...base];
-        }
-
-        function renderLetters() {
-            buildCombinedLetters();
-            const list = document.getElementById('lettersList');
-            if (!list) return;
-            list.innerHTML = combinedLetters.map((l, i) => `
-                <div class="hairline-card rounded-[24px] p-4 flex items-center justify-between gap-3 hover:border-roseBeam/45 transition">
-                    <button type="button" onclick="openLetterModal(${i})" class="flex-1 flex items-center justify-between gap-3 text-right active:scale-[0.98] transition">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-11 h-11 rounded-2xl bg-crimsonAccent/20 border border-champagne/25 flex items-center justify-center text-champagne shrink-0">
-                                <svg class="w-6 h-5" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.6">
-                                    <rect x="2" y="2.5" width="24" height="17" rx="3.5"/>
-                                    <path d="M2.5 5.2 14 12.6 25.5 5.2"/>
-                                    <path d="M14 15.8c0 0-2.5-1.5-2.5-3a1.3 1.3 0 0 1 2.5-.65A1.3 1.3 0 0 1 16.5 12.8c0 1.5-2.5 3-2.5 3Z" fill="#fb7185" stroke="none"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <div class="font-editorial text-xl font-bold text-[#fff5f7]">${esc(l.title)}</div>
-                                <div class="text-[11px] text-champagne/75">
-                                    ${l.isCustom ? `من ${esc(l.sender)}${l.stamp ? ' • ' + esc(l.stamp) : ''}` : 'اضغطي لفتح الظرف'}
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-champagne/70 text-sm">←</span>
-                    </button>
-                    ${l.isCustom ? `<button type="button" onclick="removeCustomEnvelope('${esc(l.id)}')" class="px-2.5 py-1.5 rounded-xl bg-noir/70 border border-roseBeam/25 text-[11px] text-roseBeam hover:bg-crimsonAccent/30 transition">حذف</button>` : ''}
-                </div>
-            `).join('');
-        }
-
-        function openComposerModal() {
-            const defaultSender = currentMember?.label || 'نودي';
-            activeEnvelopeSender = defaultSender;
-            selectEnvelopeSender(defaultSender);
-            const m = document.getElementById('composerModal');
-            if (m) {
-                m.classList.remove('hidden');
-                m.classList.add('flex');
-            }
-        }
-
-        function closeComposerModal() {
-            const m = document.getElementById('composerModal');
-            if (m) {
-                m.classList.add('hidden');
-                m.classList.remove('flex');
-            }
-        }
-
-        function selectEnvelopeSender(sender) {
-            activeEnvelopeSender = sender;
-            const n = document.getElementById('senderNodi');
-            const j = document.getElementById('senderJojo');
-            if (n && j) {
-                n.className = sender === 'نودي'
-                    ? 'py-2 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'py-2 rounded-xl text-xs font-semibold text-[#fff5f7]/65 hover:text-[#fff5f7] transition';
-                j.className = sender === 'جوجو'
-                    ? 'py-2 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'py-2 rounded-xl text-xs font-semibold text-[#fff5f7]/65 hover:text-[#fff5f7] transition';
-            }
-        }
-
-        function submitCustomEnvelope(e) {
+        window.submitDedication = async function (e) {
             e.preventDefault();
-            const titleEl = document.getElementById('envTitle');
-            const bodyEl = document.getElementById('envBody');
-            const title = titleEl ? titleEl.value.trim() : '';
-            const body = bodyEl ? bodyEl.value.trim() : '';
-            if (!title || !body) return;
+            const title = document.getElementById("songTitle").value.trim();
+            const url = document.getElementById("songLink").value.trim();
+            const message = document.getElementById("songMessage").value.trim();
+            if (!title || !url || !message) return;
 
-            const now = new Date();
-            const stamp = now.toLocaleDateString('ar-SA', { day: 'numeric', month: 'short' }) + ' • ' +
-                          now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-
-            const newEnv = {
-                id: 'env-' + Date.now(),
-                title,
-                body,
-                sender: activeEnvelopeSender,
-                stamp
-            };
-            customEnvelopes.unshift(newEnv);
-            saveCustomEnvelopes();
-            syncRoomToCloud();
-            renderLetters();
-            if (titleEl) titleEl.value = '';
-            if (bodyEl) bodyEl.value = '';
-            closeComposerModal();
-            showToast('تم ختم الظرف وإرساله');
-        }
-
-        function removeCustomEnvelope(id) {
-            customEnvelopes = customEnvelopes.filter(item => item.id !== id);
-            saveCustomEnvelopes();
-            syncRoomToCloud();
-            renderLetters();
-            showToast('تم حذف الظرف');
-        }
-
-        function openLetterModal(index) {
-            const letter = combinedLetters[index];
-            if (!letter) return;
-            activeLetterIndex = index;
-            const titleEl = document.getElementById('modalTitle');
-            const metaEl = document.getElementById('modalMeta');
-            const bodyEl = document.getElementById('modalBody');
-            if (titleEl) titleEl.textContent = letter.title;
-            if (metaEl) metaEl.textContent = letter.isCustom ? `من ${letter.sender}${letter.stamp ? ' • ' + letter.stamp : ''}` : 'من نودي إلى جوجو';
-            if (bodyEl) bodyEl.textContent = letter.body;
-            const modal = document.getElementById('letterModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function closeLetterModal() {
-            const modal = document.getElementById('letterModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
-
-        function copyActiveLetter() {
-            const l = combinedLetters[activeLetterIndex];
-            if (!l) return;
-            copyTextToClipboard(l.body, 'تم نسخ الرسالة');
-        }
-
-        /* =================================================================
-           الذكريات
-           ================================================================= */
-        let memories = [];
-        let activeWriter = 'نودي';
-
-        function loadMemories() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEYS.memories);
-                const parsed = raw ? JSON.parse(raw) : [];
-                memories = Array.isArray(parsed) ? parsed : [];
-            } catch {
-                memories = [];
-            }
-        }
-
-        function saveMemories() {
-            try { localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories)); } catch {}
-        }
-
-        function selectWriter(writer) {
-            activeWriter = writer;
-            const n = document.getElementById('writerNodi');
-            const j = document.getElementById('writerJojo');
-            if (n && j) {
-                n.className = writer === 'نودي'
-                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition';
-                j.className = writer === 'جوجو'
-                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition';
-            }
-        }
-
-        function submitMemory(e) {
-            e.preventDefault();
-            const titleEl = document.getElementById('memTitle');
-            const storyEl = document.getElementById('memStory');
-            const title = titleEl ? titleEl.value.trim() : '';
-            const story = storyEl ? storyEl.value.trim() : '';
-            if (!title || !story) return;
-
-            const now = new Date();
-            const stamp = now.toLocaleDateString('ar-SA', { day: 'numeric', month: 'short', year: 'numeric' }) + ' • ' +
-                          now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-
-            memories.unshift({
-                id: 'mem-' + Date.now(),
-                title,
-                story,
-                author: activeWriter,
-                stamp,
-                pinned: false
-            });
-            saveMemories();
-            syncRoomToCloud();
-            renderMemories();
-            if (titleEl) titleEl.value = '';
-            if (storyEl) storyEl.value = '';
-            showToast('تم حفظ الذكرى');
-        }
-
-        function removeMemory(id) {
-            memories = memories.filter(m => m.id !== id);
-            saveMemories();
-            syncRoomToCloud();
-            renderMemories();
-            showToast('تم حذف الذكرى');
-        }
-
-        function renderMemories() {
-            const list = document.getElementById('timelineList');
-            if (!list) return;
-            const items = [PINNED_MEMORY, ...memories];
-            list.innerHTML = items.map(m => `
-                <article class="relative hairline-card rounded-[24px] p-4">
-                    <span class="absolute -right-[22px] top-5 w-3 h-3 rounded-full ${m.pinned ? 'bg-champagne' : 'bg-roseBeam'} border-2 border-noir"></span>
-                    <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <span class="text-[11px] font-semibold text-champagne">${esc(m.author)}</span>
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-[#fff5f7]/50">${esc(m.stamp)}</span>
-                            ${!m.pinned ? `<button type="button" onclick="removeMemory('${esc(m.id)}')" class="text-[11px] text-[#fff5f7]/40 hover:text-roseBeam">حذف</button>` : ''}
-                        </div>
-                    </div>
-                    <h3 class="font-editorial text-xl font-bold text-[#fff5f7] mb-1">${esc(m.title)}</h3>
-                    <p class="text-xs text-[#fff5f7]/75 leading-relaxed">${esc(m.story)}</p>
-                </article>
-            `).join('');
-        }
-
-        /* =================================================================
-           ليش أحبك؟ (سحب بدون تكرار)
-           ================================================================= */
-        let reasonDeck = [];
-        let currentReasonText = '';
-
-        function reshuffleDeck() {
-            reasonDeck = REASONS.map((_, i) => i);
-            for (let i = reasonDeck.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [reasonDeck[i], reasonDeck[j]] = [reasonDeck[j], reasonDeck[i]];
-            }
-            showToast('تم إعادة ترتيب المجموعة');
-        }
-
-        function drawNextReason(ev) {
-            if (!reasonDeck.length) reshuffleDeck();
-            const idx = reasonDeck.pop();
-            currentReasonText = REASONS[idx];
-            const el = document.getElementById('reasonQuote');
-            if (el) {
-                el.style.opacity = '0';
-                setTimeout(() => {
-                    el.textContent = currentReasonText;
-                    el.style.opacity = '1';
-                }, 140);
-            }
-            spawnHeartBurst(ev);
-        }
-
-        function copyCurrentReason() {
-            if (!currentReasonText) {
-                showToast('اسحبي سبباً أولاً');
-                return;
-            }
-            copyTextToClipboard(currentReasonText, 'تم نسخ السبب');
-        }
-
-        /* =================================================================
-           الإهداءات الموسيقية والأمنيات
-           ================================================================= */
-        let dedications = [];
-        let bucketList = [];
-
-        function loadMoreData() {
-            try {
-                const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.dedications) || '[]');
-                dedications = Array.isArray(d) ? d : [];
-            } catch { dedications = []; }
-
-            try {
-                const b = JSON.parse(localStorage.getItem(STORAGE_KEYS.bucket) || '[]');
-                bucketList = Array.isArray(b) ? b : [];
-            } catch { bucketList = []; }
-        }
-
-        function saveMoreData() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.dedications, JSON.stringify(dedications));
-                localStorage.setItem(STORAGE_KEYS.bucket, JSON.stringify(bucketList));
-            } catch {}
-        }
-
-        function switchMoreSub(tab) {
-            const isDed = tab === 'dedications';
-            document.getElementById('sub-dedications')?.classList.toggle('hidden', !isDed);
-            document.getElementById('sub-bucket')?.classList.toggle('hidden', isDed);
-            const tD = document.getElementById('tabDedications');
-            const tB = document.getElementById('tabBucket');
-            if (tD && tB) {
-                tD.className = isDed
-                    ? 'py-2.5 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'py-2.5 rounded-xl text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition';
-                tB.className = !isDed
-                    ? 'py-2.5 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition'
-                    : 'py-2.5 rounded-xl text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition';
-            }
-        }
-
-        function submitDedication(e) {
-            e.preventDefault();
-            const titleEl = document.getElementById('songTitle');
-            const linkEl = document.getElementById('songLink');
-            const msgEl = document.getElementById('songMessage');
-            const title = titleEl?.value.trim() || '';
-            const link = linkEl?.value.trim() || '';
-            const message = msgEl?.value.trim() || '';
-            if (!title || !link || !message) return;
-
-            dedications.unshift({ id: 'song-' + Date.now(), title, link, message, sender: currentMember?.label || 'نودي' });
-            saveMoreData();
-            syncRoomToCloud();
+            const list = loadJson(STORAGE_KEYS.dedications, DEFAULT_DEDICATIONS);
+            list.unshift({ id: "d_" + Date.now(), title, url, message, sender: currentUser?.name || "نودي" });
+            saveJson(STORAGE_KEYS.dedications, list);
             renderDedications();
-            if (titleEl) titleEl.value = '';
-            if (linkEl) linkEl.value = '';
-            if (msgEl) msgEl.value = '';
-            showToast('تمت إضافة الإهداء');
-        }
-
-        function removeDedication(id) {
-            dedications = dedications.filter(d => d.id !== id);
-            saveMoreData();
-            syncRoomToCloud();
-            renderDedications();
-        }
-
-        function isSafeUrl(url) {
-            try {
-                const u = new URL(url);
-                return u.protocol === 'https:' || u.protocol === 'http:';
-            } catch {
-                return false;
-            }
-        }
+            e.target.reset();
+            await pushRoomState("تمت إضافة الإهداء الموسيقي");
+        };
 
         function renderDedications() {
-            const el = document.getElementById('dedicationsList');
-            if (!el) return;
-            if (!dedications.length) {
-                el.innerHTML = '<div class="hairline-card rounded-2xl p-4 text-center text-xs text-[#fff5f7]/50">لا توجد إهداءات بعد؛ أضف أول أغنية لجوجو.</div>';
-                return;
-            }
-            el.innerHTML = dedications.map(d => `
-                <div class="hairline-card rounded-2xl p-4 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h4 class="font-editorial text-xl font-bold text-[#fff5f7]">${esc(d.title)}</h4>
-                            ${d.sender ? `<span class="text-[10px] text-champagne/75">إهداء من ${esc(d.sender)}</span>` : ''}
-                        </div>
-                        <button type="button" onclick="removeDedication('${esc(d.id)}')" class="text-[11px] text-[#fff5f7]/45 hover:text-roseBeam">حذف</button>
+            const list = loadJson(STORAGE_KEYS.dedications, DEFAULT_DEDICATIONS);
+            document.getElementById("dedicationsList").innerHTML = list.map(d => `
+                <div class="hairline-card rounded-[24px] p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-editorial text-xl font-bold text-[#fff5f7]">${escapeHtml(d.title)}</h4>
+                        <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-crimsonAccent/30 border border-roseBeam/35 text-[11px] text-roseBeam">استماع</a>
                     </div>
-                    <p class="text-xs text-[#fff5f7]/75 leading-relaxed">${esc(d.message)}</p>
-                    ${isSafeUrl(d.link) ? `<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-champagne underline underline-offset-4">فتح الأغنية</a>` : ''}
+                    <p class="text-sm text-[#fff5f7]/75">${escapeHtml(d.message)}</p>
+                    <div class="text-[10px] text-champagne/70">من ${escapeHtml(d.sender)}</div>
                 </div>
-            `).join('');
+            `).join("");
         }
 
-        function submitWish(e) {
+        window.submitWish = async function (e) {
             e.preventDefault();
-            const input = document.getElementById('wishText');
-            const text = input?.value.trim() || '';
+            const text = document.getElementById("wishText").value.trim();
             if (!text) return;
-            bucketList.unshift({ id: 'wish-' + Date.now(), text, done: false, sender: currentMember?.label || 'نودي' });
-            saveMoreData();
-            syncRoomToCloud();
-            renderBucket();
-            if (input) input.value = '';
-            showToast('تمت إضافة الأمنية');
-        }
 
-        function toggleWish(id) {
-            bucketList = bucketList.map(w => w.id === id ? { ...w, done: !w.done } : w);
-            saveMoreData();
-            syncRoomToCloud();
+            const list = loadJson(STORAGE_KEYS.bucket, DEFAULT_BUCKET);
+            list.unshift({ id: "b_" + Date.now(), text, done: false });
+            saveJson(STORAGE_KEYS.bucket, list);
             renderBucket();
-        }
+            document.getElementById("wishText").value = "";
+            await pushRoomState("تمت إضافة الأمنية");
+        };
 
-        function removeWish(id) {
-            bucketList = bucketList.filter(w => w.id !== id);
-            saveMoreData();
-            syncRoomToCloud();
+        window.toggleWish = async function (id) {
+            const list = loadJson(STORAGE_KEYS.bucket, DEFAULT_BUCKET).map(x => x.id === id ? { ...x, done: !x.done } : x);
+            saveJson(STORAGE_KEYS.bucket, list);
             renderBucket();
-        }
+            await pushRoomState();
+        };
 
         function renderBucket() {
-            const el = document.getElementById('bucketList');
-            if (!el) return;
-            if (!bucketList.length) {
-                el.innerHTML = '<li class="text-center text-xs text-[#fff5f7]/50 py-3">أضف أمنية تجمعكما معاً.</li>';
-                return;
-            }
-            el.innerHTML = bucketList.map(w => `
-                <li class="flex items-center justify-between gap-2 rounded-2xl bg-noir/70 border border-champagne/15 px-3.5 py-2.5">
-                    <button type="button" onclick="toggleWish('${esc(w.id)}')" class="flex-1 flex items-center gap-2.5 text-right">
-                        <span class="w-4 h-4 rounded-full border ${w.done ? 'bg-roseBeam border-roseBeam' : 'border-champagne/40'} inline-block shrink-0"></span>
-                        <span class="text-xs ${w.done ? 'line-through text-[#fff5f7]/45' : 'text-[#fff5f7]'}">${esc(w.text)}${w.sender ? ` <span class="text-[10px] text-champagne/65">• ${esc(w.sender)}</span>` : ''}</span>
-                    </button>
-                    <button type="button" onclick="removeWish('${esc(w.id)}')" class="text-[11px] text-[#fff5f7]/40 hover:text-roseBeam">حذف</button>
+            const list = loadJson(STORAGE_KEYS.bucket, DEFAULT_BUCKET);
+            document.getElementById("bucketList").innerHTML = list.map(item => `
+                <li onclick="toggleWish('${escapeHtml(item.id)}')" class="cursor-pointer rounded-2xl bg-noir/70 border border-champagne/15 px-4 py-3 flex items-center gap-3">
+                    <span class="w-4 h-4 rounded-full border ${item.done ? "bg-roseBeam border-roseBeam" : "border-champagne/40"}"></span>
+                    <span class="text-sm ${item.done ? "line-through text-[#fff5f7]/45" : "text-[#fff5f7]"}">${escapeHtml(item.text)}</span>
                 </li>
-            `).join('');
+            `).join("");
         }
 
-        /* =================================================================
-           المزامنة الفورية والنسخ الاحتياطي JSON
-           ================================================================= */
-        let cloudUnsubscribe = null;
-        let cloudDbInstance = null;
-        let cloudDocRef = null;
-        let cloudAuthReady = false;
-        let lastCloudUpdatedAt = 0;
-
-        function loadCloudConfig() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.cloudConfig) || 'null');
-                if (saved && saved.disabled) return null;
-                if (saved && saved.apiKey && saved.projectId && saved.roomId) return saved;
-            } catch {}
-            if (PRESET_ROOM.apiKey && PRESET_ROOM.projectId && PRESET_ROOM.roomId) {
-                return PRESET_ROOM;
-            }
-            return null;
-        }
-
-        function updateSyncUI(stateText = '') {
-            const cfg = loadCloudConfig();
-            const dot = document.getElementById('headerSyncDot');
-            const txt = document.getElementById('headerSyncText');
-            const moreStatus = document.getElementById('moreSyncStatus');
-            const connected = !!(cfg && cfg.roomId && cfg.apiKey && cfg.projectId);
-            if (dot) dot.className = connected ? 'w-2 h-2 rounded-full bg-roseBeam' : 'w-2 h-2 rounded-full bg-champagne/55';
-            if (txt) txt.textContent = connected ? 'متصل' : 'على جهازي';
-            if (moreStatus) {
-                moreStatus.textContent = stateText || (connected
-                    ? `متصل مع جوجو (${cfg.roomId})`
-                    : 'محفوظ على هذا الجهاز حالياً');
-            }
-        }
-
-        async function connectCloudSync() {
-            if (cloudUnsubscribe) {
-                try { cloudUnsubscribe(); } catch {}
-                cloudUnsubscribe = null;
-            }
-            cloudAuthReady = false;
-            cloudDbInstance = null;
-            cloudDocRef = null;
-
-            const cfg = loadCloudConfig();
-            if (!cfg || !cfg.roomId || !cfg.apiKey || !cfg.projectId) {
-                updateSyncUI();
-                return;
-            }
-
-            try {
-                updateSyncUI('جاري التوصيل...');
-                const [appMod, authMod, fsMod] = await Promise.all([
-                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-                ]);
-
-                const firebaseConfig = {
-                    apiKey: cfg.apiKey,
-                    authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
-                    projectId: cfg.projectId,
-                    appId: cfg.appId || undefined
-                };
-
-                const appId = cfg.appId || 'hikayetna-room';
-                const appName = 'hikayetna_' + cfg.roomId;
-                const app = appMod.initializeApp(firebaseConfig, appName);
-                const auth = authMod.getAuth(app);
-                await authMod.signInAnonymously(auth);
-
-                const db = fsMod.getFirestore(app);
-                const safeRoom = encodeURIComponent(cfg.roomId);
-                const docRef = fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'hikayetna_rooms', safeRoom);
-
-                cloudDbInstance = { fsMod, docRef };
-                cloudDocRef = docRef;
-                cloudAuthReady = true;
-
-                cloudUnsubscribe = fsMod.onSnapshot(
-                    docRef,
-                    (snap) => {
-                        if (!snap.exists()) {
-                            syncRoomToCloud();
-                            updateSyncUI(`الغرفة جاهزة (${cfg.roomId})`);
-                            return;
-                        }
-                        const data = snap.data() || {};
-                        const remoteUpdated = Number(data.updatedAt || 0);
-                        if (remoteUpdated > lastCloudUpdatedAt) {
-                            const prevEnvIds = new Set(customEnvelopes.map(x => x.id));
-                            const prevMemIds = new Set(memories.map(x => x.id));
-                            const prevSongIds = new Set(dedications.map(x => x.id));
-                            const prevWishIds = new Set(bucketList.map(x => x.id));
-
-                            lastCloudUpdatedAt = remoteUpdated;
-                            if (Array.isArray(data.memories)) { memories = data.memories; saveMemories(); }
-                            if (Array.isArray(data.customEnvelopes)) { customEnvelopes = data.customEnvelopes; saveCustomEnvelopes(); }
-                            if (Array.isArray(data.dedications)) { dedications = data.dedications; }
-                            if (Array.isArray(data.bucketList)) { bucketList = data.bucketList; }
-                            saveMoreData();
-                            renderMemories();
-                            renderLetters();
-                            renderDedications();
-                            renderBucket();
-
-                            const newEnv = customEnvelopes.find(x => !prevEnvIds.has(x.id));
-                            const newMem = memories.find(x => !prevMemIds.has(x.id));
-                            const newSong = dedications.find(x => !prevSongIds.has(x.id));
-                            const newWish = bucketList.find(x => !prevWishIds.has(x.id));
-                            const actor = data.lastActor || 'جوجو';
-                            if (newEnv) showToast(`${newEnv.sender || actor} أرسل ظرفاً: ${newEnv.title}`);
-                            else if (newSong) showToast(`${newSong.sender || actor} أهدى أغنية: ${newSong.title}`);
-                            else if (newMem) showToast(`${newMem.author || actor} أضاف ذكرى: ${newMem.title}`);
-                            else if (newWish) showToast(`${newWish.sender || actor} أضاف أمنية: ${newWish.text}`);
-                        }
-                        updateSyncUI(`متصل مع جوجو (${cfg.roomId})`);
-                    },
-                    () => {
-                        updateSyncUI('تعذر التوصيل؛ محفوظ على هذا الجهاز');
-                    }
-                );
-            } catch {
-                updateSyncUI('تحقق من إعدادات Firestore؛ محفوظ على هذا الجهاز');
-            }
-        }
-
-        async function syncRoomToCloud() {
-            if (!cloudAuthReady || !cloudDbInstance || !cloudDocRef) return;
-            try {
-                const nowTs = Date.now();
-                lastCloudUpdatedAt = nowTs;
-                await cloudDbInstance.fsMod.setDoc(
-                    cloudDocRef,
-                    {
-                        updatedAt: nowTs,
-                        lastActor: currentMember?.label || activeEnvelopeSender || 'نودي',
-                        memories,
-                        customEnvelopes,
-                        dedications,
-                        bucketList
-                    },
-                    { merge: true }
-                );
-            } catch {
-                updateSyncUI('تعذر إرسال التحديث للسحابة');
-            }
-        }
-
-        function openSyncModal() {
-            const cfg = loadCloudConfig();
-            const badge = document.getElementById('roomReadyBadge');
-            const hint = document.getElementById('roomReadyHint');
-            if (badge) badge.textContent = cfg ? `متصل بغرفة: ${cfg.roomId}` : 'وضع المفاجأة المحلي';
-            if (hint) {
-                hint.textContent = cfg
-                    ? 'أي إهداء أو ظرف أو ذكرى تنشرها توصل للثاني مباشرة.'
-                    : 'تم إيقاف التوصيل الخارجي مؤقتاً.';
-            }
-            const m = document.getElementById('syncModal');
-            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
-        }
-
-        function closeSyncModal() {
-            const m = document.getElementById('syncModal');
-            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-        }
-
-        function enablePresetRoomSync() {
-            try { localStorage.setItem(STORAGE_KEYS.cloudConfig, JSON.stringify({ ...PRESET_ROOM, disabled: false })); } catch {}
-            updateSyncUI();
-            closeSyncModal();
-            showToast('تم تفعيل التوصيل مع جوجو');
-            connectCloudSync();
-        }
-
-        function disconnectCloudSync() {
-            if (cloudUnsubscribe) {
-                try { cloudUnsubscribe(); } catch {}
-                cloudUnsubscribe = null;
-            }
-            cloudAuthReady = false;
-            cloudDbInstance = null;
-            cloudDocRef = null;
-            try { localStorage.setItem(STORAGE_KEYS.cloudConfig, JSON.stringify({ disabled: true })); } catch {}
-            updateSyncUI();
-            closeSyncModal();
-            showToast('تم إيقاف التوصيل الخارجي');
-        }
-
-        function exportBackup() {
-            const payload = {
-                app: 'حكايتنا',
-                exportedAt: new Date().toISOString(),
-                memories,
-                customEnvelopes,
-                dedications,
-                bucketList
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'hikayetna-backup.json';
+        /* النسخ الاحتياطي */
+        window.exportBackup = function () {
+            const blob = new Blob([JSON.stringify(getRoomStatePayload(), null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "hikayatna-backup.json";
             a.click();
-            URL.revokeObjectURL(url);
-            showToast('تم تصدير النسخة الاحتياطية');
-        }
+            showToast("تم تصدير النسخة الاحتياطية");
+        };
 
-        function importBackup(ev) {
-            const file = ev.target?.files?.[0];
+        window.importBackup = async function (e) {
+            const file = e.target.files?.[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const data = JSON.parse(String(reader.result || '{}'));
-                    if (Array.isArray(data.memories)) { memories = data.memories; saveMemories(); }
-                    if (Array.isArray(data.customEnvelopes)) { customEnvelopes = data.customEnvelopes; saveCustomEnvelopes(); }
-                    if (Array.isArray(data.dedications)) { dedications = data.dedications; }
-                    if (Array.isArray(data.bucketList)) { bucketList = data.bucketList; }
-                    saveMoreData();
-                    syncRoomToCloud();
-                    renderMemories();
-                    renderLetters();
-                    renderDedications();
-                    renderBucket();
-                    showToast('تم استيراد البيانات بنجاح');
-                } catch {
-                    showToast('ملف JSON غير صالح');
-                }
-            };
-            reader.readAsText(file);
-            ev.target.value = '';
-        }
+            const data = JSON.parse(await file.text());
+            if (Array.isArray(data.memories)) saveJson(STORAGE_KEYS.memories, data.memories);
+            if (Array.isArray(data.customLetters)) saveJson(STORAGE_KEYS.customLetters, data.customLetters);
+            if (Array.isArray(data.dedications)) saveJson(STORAGE_KEYS.dedications, data.dedications);
+            if (Array.isArray(data.bucket)) saveJson(STORAGE_KEYS.bucket, data.bucket);
+            renderAll();
+            await pushRoomState("تم استيراد ومزامنة النسخة");
+        };
 
-        /* =================================================================
-           كانفاس القلوب المتطايرة في الخلفية
-           ================================================================= */
-        const heartsCanvas = document.getElementById('heartsCanvas');
-        const hCtx = heartsCanvas ? heartsCanvas.getContext('2d') : null;
-        let heartParticles = [];
+        window.openSyncModal = function () {
+            document.getElementById("syncModal").classList.remove("hidden");
+            document.getElementById("syncModal").classList.add("flex");
+        };
 
-        function resizeHeartsCanvas() {
-            if (!heartsCanvas) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            heartsCanvas.width = Math.floor(window.innerWidth * dpr);
-            heartsCanvas.height = Math.floor(window.innerHeight * dpr);
-            if (hCtx) hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
+        window.closeSyncModal = function () {
+            document.getElementById("syncModal").classList.add("hidden");
+            document.getElementById("syncModal").classList.remove("flex");
+        };
 
-        function initHearts() {
-            const count = window.innerWidth < 500 ? 22 : 34;
-            heartParticles = Array.from({ length: count }, () => ({
-                x: Math.random() * window.innerWidth,
-                y: Math.random() * window.innerHeight,
-                size: 6 + Math.random() * 11,
-                speedY: 0.25 + Math.random() * 0.55,
-                sway: Math.random() * Math.PI * 2,
-                swaySpeed: 0.008 + Math.random() * 0.015,
-                alpha: 0.06 + Math.random() * 0.14,
-                isGold: Math.random() < 0.16
-            }));
-        }
-
-        function drawHeartShape(ctx, x, y, size) {
-            ctx.beginPath();
-            const topCurveHeight = size * 0.3;
-            ctx.moveTo(x, y + topCurveHeight);
-            ctx.bezierCurveTo(x, y, x - size / 2, y, x - size / 2, y + topCurveHeight);
-            ctx.bezierCurveTo(x - size / 2, y + (size + topCurveHeight) / 2, x, y + (size + topCurveHeight) / 2, x, y + size);
-            ctx.bezierCurveTo(x, y + (size + topCurveHeight) / 2, x + size / 2, y + (size + topCurveHeight) / 2, x + size / 2, y + topCurveHeight);
-            ctx.bezierCurveTo(x + size / 2, y, x, y, x, y + topCurveHeight);
-            ctx.closePath();
-        }
-
-        function animateHearts() {
-            if (hCtx && heartsCanvas) {
-                hCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-                for (const p of heartParticles) {
-                    p.y -= p.speedY;
-                    p.sway += p.swaySpeed;
-                    const drawX = p.x + Math.sin(p.sway) * 14;
-                    if (p.y < -30) {
-                        p.y = window.innerHeight + 24;
-                        p.x = Math.random() * window.innerWidth;
-                    }
-                    hCtx.save();
-                    hCtx.globalAlpha = p.alpha;
-                    hCtx.fillStyle = p.isGold ? '#f3d5a5' : '#fb7185';
-                    drawHeartShape(hCtx, drawX, p.y, p.size);
-                    hCtx.fill();
-                    hCtx.restore();
-                }
-            }
-            requestAnimationFrame(animateHearts);
-        }
-
-        window.addEventListener('resize', () => {
-            resizeHeartsCanvas();
-            initHearts();
-        });
-
-        /* =================================================================
-           التشغيل الأولي
-           ================================================================= */
-        (function boot() {
-            resizeHeartsCanvas();
-            initHearts();
-            animateHearts();
-
-            loadSavedMember();
-            checkAuthGateVisibility();
-
-            loadCustomEnvelopes();
-            loadMemories();
-            loadMoreData();
-            reshuffleDeck();
-
-            const noteEl = document.getElementById('dailyLoveNote');
-            if (noteEl) noteEl.textContent = LOVE_NOTES[0];
-
+        function renderAll() {
+            renderTimeline();
             renderLetters();
-            renderMemories();
             renderDedications();
             renderBucket();
-            updateSyncUI();
-            connectCloudSync();
-            updateCounter();
-            setInterval(updateCounter, 1000);
+        }
+
+        /* إضاءة المؤشر وقلوب خفيفة */
+        window.addEventListener("pointermove", (e) => {
+            document.documentElement.style.setProperty("--pointer-x", e.clientX + "px");
+            document.documentElement.style.setProperty("--pointer-y", e.clientY + "px");
+        }, { passive: true });
+
+        const canvas = document.getElementById("heartsCanvas");
+        const ctx = canvas.getContext("2d");
+        let hearts = [];
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+        hearts = Array.from({ length: 14 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 4 + Math.random() * 6,
+            v: 0.25 + Math.random() * 0.45,
+            a: 0.06 + Math.random() * 0.12
+        }));
+        (function tickHearts() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#fb7185";
+            for (const h of hearts) {
+                h.y -= h.v;
+                if (h.y < -20) { h.y = canvas.height + 20; h.x = Math.random() * canvas.width; }
+                ctx.globalAlpha = h.a;
+                ctx.beginPath();
+                ctx.arc(h.x, h.y, h.r * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            requestAnimationFrame(tickHearts);
         })();
+
+        document.getElementById("dailyLoveNote").textContent = LOVE_NOTES[0];
+        initDeck();
+        renderAll();
+        updateCounter();
+        setInterval(updateCounter, 1000);
+
+        if (sessionStorage.getItem(STORAGE_KEYS.unlocked) === "1") {
+            document.getElementById("lockOverlay").classList.add("is-unlocked");
+            checkUserAuth();
+        }
     </script>
 </body>
 </html>
