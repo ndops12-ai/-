@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>حكايتنا</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        editorial: ['Amiri', 'serif'],
+                        ui: ['IBM Plex Sans Arabic', 'sans-serif'],
+                    },
+                    colors: {
+                        noir: '#070204',
+                        crimsonSurface: '#19050a',
+                        crimsonAccent: '#b91c3c',
+                        roseBeam: '#fb7185',
+                        champagne: '#f3d5a5',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --pointer-x: 50%;
+            --pointer-y: 25%;
+            --noir: #070204;
+            --surface: #19050a;
+            --crimson: #b91c3c;
+            --rose: #fb7185;
+            --gold: #f3d5a5;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            background: var(--noir);
+            color: #fff5f7;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        /* Editorial Velvet Atmosphere + Pointer-Reactive Aura */
+        .editorial-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(620px circle at var(--pointer-x) var(--pointer-y), rgba(185, 28, 60, 0.22), transparent 62%),
+                radial-gradient(520px circle at 85% 8%, rgba(243, 213, 165, 0.06), transparent 55%),
+                linear-gradient(180deg, #0d0307 0%, #070204 55%, #050103 100%);
+        }
+
+        /* Subtle film grain for tactile print-like luxury */
+        .editorial-grain {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: radial-gradient(rgba(255, 245, 247, 0.8) 0.55px, transparent 0.55px);
+            background-size: 3px 3px;
+        }
+
+        #heartsCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Hairline Luxury Cards */
+        .hairline-card {
+            background: linear-gradient(165deg, rgba(25, 5, 10, 0.86), rgba(11, 3, 6, 0.72));
+            backdrop-filter: blur(22px) saturate(140%);
+            -webkit-backdrop-filter: blur(22px) saturate(140%);
+            border: 1px solid rgba(243, 213, 165, 0.14);
+            box-shadow:
+                0 22px 50px -24px rgba(0, 0, 0, 0.92),
+                inset 0 1px 0 rgba(255, 245, 247, 0.07);
+        }
+
+        .hairline-card-crimson {
+            background: linear-gradient(160deg, rgba(185, 28, 60, 0.22), rgba(25, 5, 10, 0.88));
+            backdrop-filter: blur(26px) saturate(150%);
+            -webkit-backdrop-filter: blur(26px) saturate(150%);
+            border: 1px solid rgba(251, 113, 133, 0.34);
+            box-shadow:
+                0 28px 65px -24px rgba(0, 0, 0, 0.95),
+                0 0 42px -16px rgba(185, 28, 60, 0.55),
+                inset 0 1px 0 rgba(243, 213, 165, 0.22);
+        }
+
+        /* Floating iOS Dock */
+        .luxury-dock {
+            background: rgba(13, 3, 7, 0.78);
+            backdrop-filter: blur(28px) saturate(170%);
+            -webkit-backdrop-filter: blur(28px) saturate(170%);
+            border: 1px solid rgba(243, 213, 165, 0.18);
+            box-shadow:
+                0 20px 50px -12px rgba(0, 0, 0, 0.92),
+                inset 0 1px 0 rgba(255, 245, 247, 0.09);
+        }
+
+        /* Page Transitions */
+        .screen {
+            display: none;
+        }
+        .screen.is-active {
+            display: block;
+            animation: screenReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes screenReveal {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tactile Heart Pulse */
+        @keyframes heartBreath {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.35), 0 18px 45px -10px rgba(185, 28, 60, 0.75);
+            }
+            50% {
+                transform: scale(1.04);
+                box-shadow: 0 0 0 16px rgba(251, 113, 133, 0), 0 24px 60px -10px rgba(251, 113, 133, 0.65);
+            }
+        }
+        .heart-breath {
+            animation: heartBreath 2.8s ease-in-out infinite;
+        }
+
+        /* Heart burst particles on button tap */
+        .burst-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 90;
+            color: var(--rose);
+            animation: burstFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes burstFly {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.35) rotate(var(--rot));
+            }
+        }
+
+        /* Shake on wrong passcode */
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .is-shaking {
+            animation: wrongShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+
+        /* Toast */
+        #toast {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+        }
+
+        /* Timeline spine */
+        .editorial-spine {
+            background: linear-gradient(to bottom, rgba(251, 113, 133, 0.85), rgba(243, 213, 165, 0.25), transparent);
+        }
+
+        ::-webkit-scrollbar { width: 0; height: 0; }
+    </style>
+</head>
+<body>
+    <!-- Atmosphere Layers -->
+    <div class="editorial-backdrop" aria-hidden="true"></div>
+    <canvas id="heartsCanvas" aria-hidden="true"></canvas>
+    <div class="editorial-grain" aria-hidden="true"></div>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 z-[120] pointer-events-none">
+        <div class="hairline-card-crimson rounded-full px-5 py-2 text-xs font-medium text-[#fff5f7] flex items-center gap-2 whitespace-nowrap">
+            <!-- Toast -->
+            <div id="toastMessage">تم الحفظ</div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         LOCK SCREEN (Passcode: 4009)
+         ===================================================================== -->
+    <div id="lockOverlay" class="fixed inset-0 z-50 flex items-center justify-center px-6 bg-[#070204]/96 backdrop-blur-2xl transition-all duration-700">
+        <div class="w-full max-w-[320px] text-center">
+            <!-- Bespoke Heart-Sealed Wax Emblem -->
+            <div class="w-20 h-20 mx-auto mb-5 rounded-full hairline-card-crimson flex items-center justify-center heart-breath">
+                <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="21" stroke="rgba(243,213,165,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
+                    <path d="M24 35.5C24 35.5 12 28.1 12 19.8C12 16.4 14.6 14 17.8 14C20.2 14 22.4 15.2 24 17.4C25.6 15.2 27.8 14 30.2 14C33.4 14 36 16.4 36 19.8C36 28.1 24 35.5 24 35.5Z" fill="url(#waxGrad)"/>
+                    <defs>
+                        <linearGradient id="waxGrad" x1="12" y1="14" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fb7185"/>
+                            <stop offset="100%" stop-color="#9f1239"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <h1 class="font-editorial text-4xl font-bold text-[#fff5f7] mb-6">حكايتنا</h1>
+
+            <!-- 4-Digit Indicator -->
+            <div id="pinRow" class="flex justify-center gap-4 mb-2.5" dir="ltr">
+                <span class="pin-pip w-3 h-3 rounded-full border border-champagne/45 transition-all duration-200"></span>
+                <span class="pin-pip w-3 h-3 rounded-full border border-champagne/45 transition-all duration-200"></span>
+                <span class="pin-pip w-3 h-3 rounded-full border border-champagne/45 transition-all duration-200"></span>
+                <span class="pin-pip w-3 h-3 rounded-full border border-champagne/45 transition-all duration-200"></span>
+            </div>
+            <p id="lockStatus" class="text-xs text-[#fff5f7]/50 mb-7">أدخلي الرقم السري لفتح الصفحات الخاصة</p>
+
+            <!-- Tactile Keypad -->
+            <div class="grid grid-cols-3 gap-3.5 max-w-[258px] mx-auto" dir="ltr">
+                <button onclick="enterDigit('1')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">1</button>
+                <button onclick="enterDigit('2')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">2</button>
+                <button onclick="enterDigit('3')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">3</button>
+                <button onclick="enterDigit('4')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">4</button>
+                <button onclick="enterDigit('5')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">5</button>
+                <button onclick="enterDigit('6')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">6</button>
+                <button onclick="enterDigit('7')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">7</button>
+                <button onclick="enterDigit('8')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">8</button>
+                <button onclick="enterDigit('9')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">9</button>
+                <button onclick="resetPin()" class="h-[68px] rounded-2xl text-xs text-champagne/65 hover:text-champagne active:scale-90 transition">مسح</button>
+                <button onclick="enterDigit('0')" class="h-[68px] rounded-2xl hairline-card font-editorial text-2xl text-[#fff5f7] hover:border-roseBeam/50 active:scale-90 transition">0</button>
+                <button onclick="deleteDigit()" class="h-[68px] rounded-2xl flex items-center justify-center text-[#fff5f7]/65 hover:text-[#fff5f7] active:scale-90 transition" aria-label="حذف رقم">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <path d="M21 5H9l-6 7 6 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/>
+                        <path d="m17 9-6 6M11 9l6 6"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MAIN APPLICATION SHELL
+         ===================================================================== -->
+    <div class="relative z-10 w-full max-w-md mx-auto px-4 pt-6 pb-32 min-h-dvh">
+        <!-- Clean Editorial Header -->
+        <header class="flex items-center justify-between mb-6 pb-4 border-b border-champagne/12">
+            <h1 class="font-editorial text-3xl font-bold text-[#fff5f7] leading-none">حكايتنا</h1>
+            <div class="flex items-center gap-2">
+                <button onclick="openSyncModal()" class="h-11 px-3 rounded-full hairline-card flex items-center gap-1.5 text-[11px] text-champagne/85 hover:border-roseBeam/50 active:scale-95 transition" aria-label="إعدادات المزامنة">
+                    <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-champagne/55"></span>
+                    <span id="headerSyncText">محلي</span>
+                </button>
+                <button onclick="lockSession()" class="w-11 h-11 rounded-full hairline-card flex items-center justify-center text-champagne/85 hover:border-roseBeam/50 active:scale-90 transition" aria-label="قفل التطبيق">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 1. HOME -->
+        <section id="screen-home" class="screen is-active space-y-4">
+            <!-- Hero Opening Card -->
+            <div class="hairline-card-crimson rounded-[28px] p-6 relative overflow-hidden">
+                <div class="flex items-center justify-between text-[11px] text-champagne/80 mb-3">
+                    <span>أول لقى بينا</span>
+                    <span class="font-editorial italic text-sm">2026 . 12 . 17</span>
+                </div>
+                <h2 class="font-editorial text-3xl font-bold text-[#fff5f7] leading-snug mb-2">يا نور عيني يا جوجو</h2>
+                <p class="text-sm text-[#fff5f7]/75 leading-relaxed">
+                    صفحات مكتوبة بحبر الوفاء؛ كل ثانية تمر هنا هي شهادة إنك أجمل ما اختاره قلبي.
+                </p>
+            </div>
+
+            <!-- Live Clock & Milestone -->
+            <div class="hairline-card rounded-[28px] p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-medium text-champagne/85">منذ أول لقاء بيننا</span>
+                    <span id="milestoneLabel" class="text-[11px] px-3 py-1 rounded-full bg-crimsonAccent/25 border border-roseBeam/30 text-[#fff5f7]">—</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
+                    <div class="rounded-2xl bg-noir/75 border border-champagne/12 py-3.5">
+                        <div id="tDays" class="font-editorial text-3xl font-bold text-[#fff5f7] tabular-nums">0</div>
+                        <div class="text-[10px] text-[#fff5f7]/55 mt-0.5">أيام</div>
+                    </div>
+                    <div class="rounded-2xl bg-noir/75 border border-champagne/12 py-3.5">
+                        <div id="tHours" class="font-editorial text-3xl font-bold text-[#fff5f7] tabular-nums">00</div>
+                        <div class="text-[10px] text-[#fff5f7]/55 mt-0.5">ساعات</div>
+                    </div>
+                    <div class="rounded-2xl bg-noir/75 border border-champagne/12 py-3.5">
+                        <div id="tMins" class="font-editorial text-3xl font-bold text-[#fff5f7] tabular-nums">00</div>
+                        <div class="text-[10px] text-[#fff5f7]/55 mt-0.5">دقائق</div>
+                    </div>
+                    <div class="rounded-2xl bg-noir/75 border border-roseBeam/30 py-3.5">
+                        <div id="tSecs" class="font-editorial text-3xl font-bold text-roseBeam tabular-nums">00</div>
+                        <div class="text-[10px] text-[#fff5f7]/55 mt-0.5">ثوانٍ</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Birthdays -->
+            <div class="hairline-card rounded-[28px] p-4">
+                <div class="text-[11px] text-champagne/75 mb-3 px-1">تقويم الميلاد</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-noir/65 border border-roseBeam/25 p-3.5">
+                        <div class="text-xs font-semibold text-roseBeam">جوجو</div>
+                        <div class="font-editorial text-xl font-bold text-[#fff5f7] mt-0.5">3 فبراير 2005</div>
+                        <div class="text-[11px] text-[#fff5f7]/55">الخميس</div>
+                    </div>
+                    <div class="rounded-2xl bg-noir/65 border border-champagne/20 p-3.5">
+                        <div class="text-xs font-semibold text-champagne">نودي</div>
+                        <div class="font-editorial text-xl font-bold text-[#fff5f7] mt-0.5">17 يونيو 2004</div>
+                        <div class="text-[11px] text-[#fff5f7]/55">الخميس</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Love Note -->
+            <div class="hairline-card rounded-[28px] p-5 border-r-2 border-r-champagne">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] tracking-wider text-champagne">رسالة اليوم من نودي</span>
+                    <button onclick="cycleLoveNote()" class="text-[11px] text-[#fff5f7]/60 hover:text-champagne transition">تبديل</button>
+                </div>
+                <p id="dailyLoveNote" class="font-editorial text-xl text-[#fff5f7] leading-relaxed"></p>
+            </div>
+
+            <!-- Quick Jump -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="navigate('letters')" class="hairline-card rounded-2xl p-4 text-right hover:border-roseBeam/45 active:scale-[0.98] transition">
+                    <div class="text-xs text-champagne/80 mb-1">مظاريف مختومة</div>
+                    <div class="font-editorial text-lg font-bold text-[#fff5f7]">متى ما احتجتيني..</div>
+                </button>
+                <button onclick="navigate('reasons')" class="hairline-card rounded-2xl p-4 text-right hover:border-roseBeam/45 active:scale-[0.98] transition">
+                    <div class="text-xs text-roseBeam mb-1">صفحة خاصة</div>
+                    <div class="font-editorial text-lg font-bold text-[#fff5f7]">ليش أحبك؟</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. MEMORIES -->
+        <section id="screen-timeline" class="screen space-y-5">
+            <div class="hairline-card rounded-[28px] p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-editorial text-2xl font-bold text-[#fff5f7]">تدوين ذكرى جديدة</h2>
+                    <span class="text-[10px] text-champagne/70">تاريخ ووقت الآن</span>
+                </div>
+                <form onsubmit="submitMemory(event)" class="space-y-3">
+                    <input id="memTitle" type="text" required placeholder="عنوان اللحظة..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition">
+                    <textarea id="memStory" rows="2" required placeholder="اكتب تفاصيل الموقف الحلو..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition resize-none"></textarea>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex rounded-xl bg-noir/80 p-1 border border-champagne/15">
+                            <button type="button" id="writerNodi" onclick="selectWriter('نودي')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition">نودي</button>
+                            <button type="button" id="writerJojo" onclick="selectWriter('جوجو')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition">جوجو</button>
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-95 transition">حفظ في السجل</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="relative pr-6">
+                <div class="editorial-spine absolute right-2 top-2 bottom-2 w-[1.5px]"></div>
+                <div id="timelineList" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- 3. LETTERS -->
+        <section id="screen-letters" class="screen space-y-4">
+            <div class="text-center mb-2">
+                <p class="text-[11px] tracking-[0.18em] text-champagne/75">مجموعة الرسائل</p>
+                <h2 class="font-editorial text-3xl font-bold text-[#fff5f7]">متى ما احتجتيني..</h2>
+                <p class="text-xs text-[#fff5f7]/55 mt-1">رسائلنا الخاصة؛ اقرئي المظاريف أو أرسلي ظرفاً جديداً</p>
+            </div>
+
+            <button onclick="openComposerModal()" class="w-full hairline-card-crimson rounded-[24px] p-4 flex items-center justify-between hover:border-champagne/45 active:scale-[0.98] transition">
+                <div class="flex items-center gap-3.5 text-right">
+                    <div class="w-11 h-11 rounded-2xl bg-noir/70 border border-champagne/30 flex items-center justify-center text-champagne">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="font-editorial text-xl font-bold text-[#fff5f7]">إضافة رسالة / ظرف جديد</div>
+                        <div class="text-[11px] text-champagne/80">اكتب أنت أو جوجو رسالة مختومة بقلب</div>
+                    </div>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-noir/65 border border-champagne/25 text-[11px] text-champagne">إرسال</span>
+            </button>
+
+            <div id="lettersList" class="space-y-3"></div>
+        </section>
+
+        <!-- 4. REASONS (Clean Title Only: ليش أحبك؟) -->
+        <section id="screen-reasons" class="screen">
+            <div class="flex flex-col items-center text-center py-4 space-y-6">
+                <div>
+                    <h2 class="font-editorial text-4xl font-bold text-[#fff5f7]">ليش أحبك؟</h2>
+                    <p class="text-xs text-[#fff5f7]/60 mt-1.5">اضغطي على القلب لتكشفي سبباً جديداً من قلبي</p>
+                </div>
+
+                <button onclick="drawNextReason(event)" class="heart-breath w-36 h-36 rounded-full bg-gradient-to-br from-[#e11d48] via-crimsonAccent to-[#4c0519] border border-champagne/35 flex flex-col items-center justify-center gap-1 active:scale-90 transition cursor-pointer">
+                    <svg class="w-12 h-12 text-[#fff5f7]" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span class="font-editorial text-base font-bold text-[#fff5f7]">اسحبي سبباً</span>
+                </button>
+
+                <div class="hairline-card-crimson rounded-[28px] p-6 w-full min-h-[138px] flex flex-col items-center justify-center gap-4">
+                    <p id="reasonQuote" class="font-editorial text-2xl text-[#fff5f7] leading-relaxed transition-opacity duration-200">اضغطي على القلب لتقرئي أول سبب من أسباب حبي لك يا جوجو</p>
+                    <button onclick="copyCurrentReason()" class="px-4 py-1.5 rounded-full bg-noir/70 border border-champagne/25 text-[11px] text-champagne hover:border-roseBeam/50 active:scale-95 transition">نسخ السبب</button>
+                </div>
+
+                <button onclick="reshuffleDeck()" class="text-xs text-champagne/70 hover:text-champagne underline underline-offset-4 transition">إعادة ترتيب المجموعة</button>
+            </div>
+        </section>
+
+        <!-- 5. MORE (Music Dedications, Bucket List, Backup) -->
+        <section id="screen-more" class="screen space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl hairline-card">
+                <button id="tabDedications" onclick="switchMoreSub('dedications')" class="py-2.5 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition">إهداءاتنا الموسيقية</button>
+                <button id="tabBucket" onclick="switchMoreSub('bucket')" class="py-2.5 rounded-xl text-xs font-semibold text-[#fff5f7]/60 hover:text-[#fff5f7] transition">أمنياتنا</button>
+            </div>
+
+            <!-- Music Dedications -->
+            <div id="sub-dedications" class="space-y-4">
+                <div class="hairline-card rounded-[28px] p-5">
+                    <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] mb-3">إهداء أغنية</h3>
+                    <form onsubmit="submitDedication(event)" class="space-y-3">
+                        <input id="songTitle" type="text" required placeholder="اسم الأغنية أو الفنان..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-2.5 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none">
+                        <input id="songLink" type="url" dir="ltr" required placeholder="https://..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-2.5 text-xs text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none text-left">
+                        <textarea id="songMessage" rows="2" required placeholder="كلمة إهداء لجوجو..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-2.5 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none resize-none"></textarea>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-98 transition">إضافة إلى المكتبة</button>
+                    </form>
+                </div>
+                <div id="dedicationsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Shared Bucket List -->
+            <div id="sub-bucket" class="hidden space-y-4">
+                <div class="hairline-card rounded-[28px] p-5">
+                    <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] mb-3">قائمة أمنياتنا</h3>
+                    <form onsubmit="submitWish(event)" class="flex gap-2 mb-4">
+                        <input id="wishText" type="text" required placeholder="أمنية نتمناها معاً..." class="flex-1 rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-2.5 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-crimsonAccent text-xs font-semibold text-[#fff5f7]">إضافة</button>
+                    </form>
+                    <ul id="bucketList" class="space-y-2.5"></ul>
+                </div>
+            </div>
+
+            <!-- JSON Export / Import Backup -->
+            <div class="hairline-card rounded-[28px] p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs text-champagne/85 font-medium">مزامنة جوجو ونسخة احتياطية</div>
+                        <div id="moreSyncStatus" class="text-[11px] text-[#fff5f7]/55 mt-0.5">الوضع المحلي نشط (localStorage)</div>
+                    </div>
+                    <button onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl bg-crimsonAccent/85 border border-roseBeam/35 text-[11px] font-semibold text-[#fff5f7] hover:bg-crimsonAccent transition">إعداد المزامنة</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-champagne/10">
+                    <span class="text-[11px] text-[#fff5f7]/60">ملف JSON</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportBackup()" class="px-3.5 py-2 rounded-xl bg-noir/80 border border-champagne/20 text-[11px] text-[#fff5f7] hover:border-champagne/50 transition">تصدير JSON</button>
+                        <label class="px-3.5 py-2 rounded-xl bg-noir/80 border border-champagne/20 text-[11px] text-champagne hover:border-roseBeam/50 transition cursor-pointer">
+                            استيراد
+                            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =====================================================================
+         LETTER MODAL
+         ===================================================================== -->
+    <div id="letterModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-[#070204]/85 backdrop-blur-xl">
+        <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative">
+            <button onclick="closeLetterModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-noir/60 border border-champagne/20 text-champagne flex items-center justify-center" aria-label="إغلاق">✕</button>
+            <p class="text-[11px] tracking-[0.2em] text-champagne/75 text-center mb-1">رسالة مختومة بقلب</p>
+            <h3 id="modalTitle" class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-1"></h3>
+            <p id="modalMeta" class="text-[11px] text-champagne/75 text-center mb-4"></p>
+            <div class="rounded-2xl bg-noir/65 border border-champagne/15 p-5 max-h-[48vh] overflow-y-auto">
+                <p id="modalBody" class="font-editorial text-xl text-[#fff5f7] leading-[2.1] text-center whitespace-pre-line"></p>
+            </div>
+            <div class="mt-5 flex gap-2.5">
+                <button onclick="copyActiveLetter()" class="flex-1 py-2.5 rounded-xl hairline-card text-xs font-semibold text-champagne active:scale-95 transition">نسخ الرسالة</button>
+                <button onclick="closeLetterModal()" class="flex-1 py-2.5 rounded-xl bg-crimsonAccent text-xs font-semibold text-[#fff5f7] active:scale-95 transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         NEW ENVELOPE COMPOSER MODAL (نودي / جوجو)
+         ===================================================================== -->
+    <div id="composerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-[#070204]/85 backdrop-blur-xl">
+        <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative">
+            <button onclick="closeComposerModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-noir/60 border border-champagne/20 text-champagne flex items-center justify-center" aria-label="إغلاق">✕</button>
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <svg class="w-5 h-4 text-champagne" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="2" y="2.5" width="24" height="17" rx="3.5"/>
+                    <path d="M2.5 5.2 14 12.6 25.5 5.2"/>
+                    <path d="M14 15.8c0 0-2.5-1.5-2.5-3a1.3 1.3 0 0 1 2.5-.65A1.3 1.3 0 0 1 16.5 12.8c0 1.5-2.5 3-2.5 3Z" fill="#fb7185" stroke="none"/>
+                </svg>
+                <span class="text-[11px] tracking-[0.18em] text-champagne/80">ختم قلب جديد</span>
+            </div>
+            <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-4">إضافة رسالة / ظرف جديد</h3>
+
+            <form onsubmit="submitCustomEnvelope(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] text-champagne/75 mb-1.5">المرسل</label>
+                    <div class="grid grid-cols-2 rounded-2xl bg-noir/80 p-1 border border-champagne/18">
+                        <button type="button" id="senderNodi" onclick="selectEnvelopeSender('نودي')" class="py-2 rounded-xl text-xs font-semibold bg-crimsonAccent text-[#fff5f7] transition">نودي</button>
+                        <button type="button" id="senderJojo" onclick="selectEnvelopeSender('جوجو')" class="py-2 rounded-xl text-xs font-semibold text-[#fff5f7]/65 hover:text-[#fff5f7] transition">جوجو</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="envTitle" class="block text-[11px] text-champagne/75 mb-1">عنوان الظرف</label>
+                    <input id="envTitle" type="text" required placeholder='مثال: متى ما تشتاق لصوتي..' class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="envBody" class="block text-[11px] text-champagne/75 mb-1">نص الرسالة</label>
+                    <textarea id="envBody" rows="4" required placeholder="اكتب كلامك من القلب..." class="w-full rounded-2xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-4 py-3 text-sm text-[#fff5f7] placeholder-[#fff5f7]/35 outline-none transition resize-none"></textarea>
+                </div>
+
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeComposerModal()" class="flex-1 py-2.5 rounded-xl hairline-card text-xs font-semibold text-champagne active:scale-95 transition">إلغاء</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-95 transition">إرسال وختم الظرف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         OPTIONAL CLOUD SYNC MODAL (Firestore)
+         ===================================================================== -->
+    <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-[#070204]/85 backdrop-blur-xl">
+        <div class="hairline-card-crimson rounded-[32px] p-6 w-full max-w-sm relative">
+            <button onclick="closeSyncModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-noir/60 border border-champagne/20 text-champagne flex items-center justify-center" aria-label="إغلاق">✕</button>
+            <p class="text-[11px] tracking-[0.18em] text-champagne/75 text-center mb-1">مزامنة اختيارية</p>
+            <h3 class="font-editorial text-2xl font-bold text-[#fff5f7] text-center mb-2">مزامنة جوجو</h3>
+            <p class="text-[11px] text-[#fff5f7]/65 text-center leading-relaxed mb-4">
+                الصق إعدادات المشروع السحابي لمشاركة الأظرف الجديدة والذكريات والإهداءات والأمنيات بين جهازك وجهاز جوجو.
+            </p>
+
+            <form onsubmit="saveCloudConfig(event)" class="space-y-2.5">
+                <input id="cfgApiKey" type="text" dir="ltr" placeholder="apiKey" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
+                <input id="cfgProjectId" type="text" dir="ltr" placeholder="projectId" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
+                <input id="cfgAppId" type="text" dir="ltr" placeholder="appId (اختياري)" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
+                <input id="cfgRoomId" type="text" dir="ltr" placeholder="roomId (مثال: nodi-jojo-4009)" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="disconnectCloudSync()" class="px-3.5 py-2.5 rounded-xl hairline-card text-[11px] text-roseBeam active:scale-95 transition">فصل</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-crimsonAccent to-[#e11d48] text-xs font-semibold text-[#fff5f7] active:scale-95 transition">حفظ ومزامنة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         FLOATING BOTTOM DOCK
+         ===================================================================== -->
+    <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-md luxury-dock rounded-[26px] px-2 py-1.5">
+        <div class="grid grid-cols-5 gap-1">
+            <button data-nav="home" onclick="navigate('home')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-roseBeam bg-crimsonAccent/20 transition">
+                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <span class="text-[10px] font-medium">الرئيسية</span>
+            </button>
+            <button data-nav="timeline" onclick="navigate('timeline')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
+                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 3v18M3 12h18M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+                </svg>
+                <span class="text-[10px] font-medium">ذكرياتنا</span>
+            </button>
+            <button data-nav="letters" onclick="navigate('letters')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
+                <svg class="w-6 h-5 mb-0.5" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="2" y="2.5" width="24" height="17" rx="3.5"/>
+                    <path d="M2.5 5.2 14 12.6 25.5 5.2"/>
+                    <path d="M14 15.8c0 0-2.5-1.5-2.5-3a1.3 1.3 0 0 1 2.5-.65A1.3 1.3 0 0 1 16.5 12.8c0 1.5-2.5 3-2.5 3Z" fill="#fb7185" stroke="none"/>
+                </svg>
+                <span class="text-[10px] font-medium">الرسائل</span>
+            </button>
+            <button data-nav="reasons" onclick="navigate('reasons')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
+                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 20.5s-7.5-4.7-7.5-10.2A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 3.5c0 5.5-7.5 10.2-7.5 10.2Z"/>
+                    <path d="M8.5 11.5h2l1.2-2.2 1.6 4.2 1-2h1.2"/>
+                </svg>
+                <span class="text-[10px] font-medium">ليش أحبك؟</span>
+            </button>
+            <button data-nav="more" onclick="navigate('more')" class="nav-item flex flex-col items-center py-2 rounded-2xl text-[#fff5f7]/55 hover:text-[#fff5f7] transition">
+                <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/>
+                </svg>
+                <span class="text-[10px] font-medium">أكثر</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        /* =================================================================
+           CONSTANTS & EXACT CONTENT
+           ================================================================= */
+        const PASSCODE = '4009';
+        const FIRST_MEETING = new Date('2026-12-17T00:00:00');
+
+        const LOVE_NOTES = [
+            'لو كان للحب عنوان، لكان اسمك يا جوجو أول سطر فيه.',
+            'أطمئن بوجودك حتى في الأيام التي لا نحتاج فيها إلى كلام كثير.',
+            'في كل مرة أراك تبتسمين، يهدأ العالم كله من حولي.',
+            'أنتِ الفكرة التي لا تغادرني، والسكينة التي أعود إليها.'
+        ];
+
+        const VERBATIM_LETTERS = [
+            {
+                title: 'متى ما تشتاقين لي',
+                body: 'يا جوجو يا عمري انتي تدريـن اني لو اقدر اخليك بقلبي واشيلك معي وين ما رحت كان سويتها؟ والله اني اهواك واشتاق لك حتى وانتي معي احبك حب ما تكفيه كلمة احبك يا كل دنيتي انتي'
+            },
+            {
+                title: 'متى ما تحتاجين حبي',
+                body: 'تعالي خذي من حبي لين تشبعين يا عيون نادر ترى قلبي كله لك وكل الحب اللي فيني ما يكفيك انتي تستاهلين دلال الدنيا كلها وانا ودي اكون لك الحب والحنان وكل الاشياء الحلوة يا حبيبتي'
+            },
+            {
+                title: 'متى ما تبين تسمعين غزلي',
+                body: 'يا زينك ويا زين حظي فيك ويا زين هالدنيا يوم جمعتني فيك اخخ يا جوجو وش كثر احبك وش كثر انتي حلوة بقلبي احس كل كلام الغزل قليل عليك يا اجمل من احب قلبي'
+            },
+            {
+                title: 'متى ما تبين تعرفين وش مكانك عندي',
+                body: 'انتي مو بس حبيبتي انتي حبيبتي المفضلة ودنيتي الحلوة وقطعة من قلبي انتي اللي ابيها في كل يوم وكل وقت وكل عمر ابيك معي في كل تفاصيل حياتي وابي احبك لين يصير الحب نفسه يغار منك'
+            },
+            {
+                title: 'متى ما تبين دلع',
+                body: 'يا بنوتي يا مدللتي يا عيون قلبي يا سكر ايامي يا احلى من سكن قلبي تعالي بس خليني ادلعك واغرقك كلام حب لين تنسين الدنيا كلها احبك يا اميرتي الصغيرة'
+            },
+            {
+                title: 'متى ما تبين تعرفين قد ايش انا ميت فيك',
+                body: 'يا جوجو انا فيك مو شوي انا اهواك واحب تفاصيلك واحب وجودك واحب حتى اللحظات اللي ما نسوي فيها شي بس نكون مع بعض انتي اختياري الحلو وحبي اللي ما ابي منه نهاية يا جعلني ما انحرم منك ❤'
+            }
+        ];
+
+        // 150 unique Arabic romantic reasons (kept purely in JS with non-repeating shuffle)
+        const REASONS = [
+            'لأن صوتك يعيد ترتيب فوضى يومي في ثوانٍ.',
+            'لأنك تمنحين الأشياء العادية دفئاً لا يشبهه شيء.',
+            'لأن نظرتك الأولى تختصر رسائل لا تقوى عليها الحروف.',
+            'لأن قلبك يختار اللطف حتى حين يخذله التعب.',
+            'لأن وجودك في حياتي جعل للمستقبل ملامح واضحة.',
+            'لأن ضحكتك تبدأ في عينيك قبل أن تصل إلى شفتيك.',
+            'لأنك تفهمين صمتي كما لو كان اعترافاً صريحاً.',
+            'لأن حنانك لا يأتي على هيئة وعود، بل أفعال.',
+            'لأنك أول من يخطر ببالي حين يمر لحن جميل.',
+            'لأنك تجعلين الغربة عن العالم أهون بمجرد ردك.',
+            'لأن غيرتك الهادئة تخبرني كم أنا ثمين لديك.',
+            'لأنك لا تساومين على صدقك مهما اشتد العتاب.',
+            'لأنك تذكرين تفاصيل نسيتها أنا منذ شهور.',
+            'لأنك تحفظين كرامة قلبي حتى في لحظات الخلاف.',
+            'لأنك تملكين موهبة نادرة في تهدئة قلقي.',
+            'لأن اسمك حين يُكتب يلين له كل شيء في داخلي.',
+            'لأنك تشاركينني فرحتي كأنها انتصارك الخاص.',
+            'لأنك تصغين إليّ بعينيك قبل أذنيك.',
+            'لأنك تمنحينني شجاعة لا أجدها وحدي.',
+            'لأنك الأمان الذي لا يحتاج إلى تبرير.',
+            'لأن عفويتك أبلغ من أي تصنع.',
+            'لأنك تضيئين الرسائل القصيرة بروحك.',
+            'لأنك تقفين إلى جواري دون استعراض.',
+            'لأنك تفرحين بنجاحي الصغير قبل الكبير.',
+            'لأنك تجعلين الوقت يمشي بلا استعجال.',
+            'لأنك ترفضين أن أتحمل حزني بمفردي.',
+            'لأن ذوقك يشبه طمأنينة المساء.',
+            'لأنك تمنحين الحب وقاراً وجمالاً.',
+            'لأنك تبتسمين لي حتى وأنتِ متعبة.',
+            'لأنك تعرفين كيف تردين لي توازني.',
+            'لأنك قصيدتي التي لا أريد لها قافية ختام.',
+            'لأنك تحبينني دون شروط مؤجلة.',
+            'لأنك تتركين في كل مكان تمرين به أثراً ناعماً.',
+            'لأنك تدركين قيمة الكلمة الطيبة في وقتها.',
+            'لأنك تفهمين مزاجي من أول حرف.',
+            'لأنك تجعلين الاعتذار سهلاً وصادقاً.',
+            'لأنك تمنحين أيامي معنى يتجاوز الروتين.',
+            'لأنك صادقة في شوقك كما في رضاك.',
+            'لأنك ترفعيني كلما مالت بي الطرق.',
+            'لأنك تزرعين الطمأنينة في أكثر الليالي وحشة.',
+            'لأنك تحترمين أحلامي الصغيرة قبل الكبيرة.',
+            'لأنك تضحكين من قلبك فتعديني بالبهجة.',
+            'لأنك لا تملّين من تكرار حكاياتنا.',
+            'لأنك تمنحينني إحساساً بأنني في بيتي.',
+            'لأنك رقيقة في عتابك، واضحة في محبتك.',
+            'لأنك تعلمينني أن الصبر يمكن أن يكون عذباً.',
+            'لأنك تستقبلين غيابي بدعاء صادق.',
+            'لأنك تجمّلين حتى الانتظار.',
+            'لأنك لا تتغيرين مع تبدل المواسم.',
+            'لأنك تمنحين قلبي سبباً إضافياً للامتنان.',
+            'لأنك تقرئين ما بين السطور برفق.',
+            'لأنك تفضلين الصلح على المكابرة.',
+            'لأنك تمنحينني ثقة تجعلني أفضل.',
+            'لأنك تحبين التفاصيل التي أحبها.',
+            'لأنك تجعلين البساطة فخامة.',
+            'لأنك تشاركينني صمتاً مريحاً لا يثقل.',
+            'لأنك تلمحين حزني قبل أن أقوله.',
+            'لأنك تمنحين الحب عمقاً لا يشيخ.',
+            'لأنك تفرحين بأبسط هدية مني.',
+            'لأنك تبقين ثابتة حين يتبدل كل شيء.',
+            'لأنك تمنحينني دفئاً يشبه الفجر.',
+            'لأنك تحفظين أسراري كأنها نبضك.',
+            'لأنك تكتبين لي ما يشبه العناق.',
+            'لأنك تجعلين الوعود ممكنة.',
+            'لأنك تمنحينني نظرة تليق بأحلامي.',
+            'لأنك تفهمين أن الحب رعاية مستمرة.',
+            'لأنك تضيئين يومي بمجرد اتصال.',
+            'لأنك لا تقسين حين أخطئ.',
+            'لأنك تجعلين الغد مألوفاً ومحبباً.',
+            'لأنك تمنحينني سكينة لا تُشترى.',
+            'لأنك تحبين بصدق لا يعرف المزايدة.',
+            'لأنك تمنحين اللحظة العابرة خلوداً.',
+            'لأنك تضحكين على نكاتي القديمة.',
+            'لأنك تفهمين قيمة الوقت الذي نجمعه.',
+            'لأنك تمنحينني إحساساً بأنني مُختار.',
+            'لأنك تحفظين عهدك في السر والعلن.',
+            'لأنك تجعلين القسوة عاجزة أمام رقتك.',
+            'لأنك تمنحينني أفقاً أوسع للأمل.',
+            'لأنك تفرحين بسلامي الداخلي.',
+            'لأنك تبقين قريبة حتى في الانشغال.',
+            'لأنك تمنحين الحب لغة خاصة بنا.',
+            'لأنك تلمسين قلبي بأقل جهد.',
+            'لأنك تقدرين تعبي دون أن أشتكي.',
+            'لأنك تجعلين الوفاء عادة جميلة.',
+            'لأنك تمنحينني طمأنينة تشبه الأمطار الأولى.',
+            'لأنك تحبينني كما أنا بلا أقنعة.',
+            'لأنك تجعلين أي مدينة أجمل في خيالي.',
+            'لأنك تمنحينني صوتاً يرد روحي.',
+            'لأنك تفهمين معنى التضحية الهادئة.',
+            'لأنك تتركين في ذاكرتي عطراً لا يزول.',
+            'لأنك تمنحينني شغفاً بالحياة من جديد.',
+            'لأنك تحفظين مكانة المحبة في كل حديث.',
+            'لأنك تجعلين الخلاف جسراً للتقارب.',
+            'لأنك تمنحينني حضوراً يغني عن الكثير.',
+            'لأنك تفهمين أن الاهتمام أصل الحب.',
+            'لأنك تضحكين فينجلي عني كل ثقل.',
+            'لأنك تمنحينني يقيناً بأن القادم أجمل.',
+            'لأنك تصونين قلبي من كل أذى.',
+            'لأنك تجعلين الذكريات أكثر إشراقاً.',
+            'لأنك تمنحينني حباً لا يعرف الفتور.',
+            'لأنك تفهمين نبرة حنيني.',
+            'لأنك تبقين سندي الأول والأخير.',
+            'لأنك تمنحينني إحساساً بالاكتمال.',
+            'لأنك تحبينني في قوتي وضعفي.',
+            'لأنك تجعلين الأيام الطويلة قصيرة.',
+            'لأنك تمنحينني بسمة لا تغيب.',
+            'لأنك تفهمين قيمة الكلمات الصادقة.',
+            'لأنك تضيئين عتمتي دون ضجيج.',
+            'لأنك تمنحينني وفاءً نادراً.',
+            'لأنك تجعلين قلبي ينبض بفخر.',
+            'لأنك تفهمين أن الصدق أجمل هدية.',
+            'لأنك تمنحينني أماناً لا يتزعزع.',
+            'لأنك تحبينني بروح نقية.',
+            'لأنك تجعلين البدايات أجمل والنهايات مستحيلة.',
+            'لأنك تمنحينني سعادة لا تحتاج تفسيراً.',
+            'لأنك تفهمين ما أريده قبل أن أطلبه.',
+            'لأنك تبقين أجمل ما في يومي.',
+            'لأنك تمنحينني حناناً يغمرني.',
+            'لأنك تجعلين الحلم قريباً.',
+            'لأنك تفهمين معنى البقاء.',
+            'لأنك تمنحينني نوراً في كل طريق.',
+            'لأنك تحبينني بلا تردد.',
+            'لأنك تجعلين العمر أثمن.',
+            'لأنك تمنحينني راحة بال دائمة.',
+            'لأنك تفهمين لغة العيون.',
+            'لأنك تبقين حبيبتي الأولى والأبدية.',
+            'لأنك تمنحينني قلباً لا يتكرر.',
+            'لأنك تجعلين الصباح أكثر لطفاً.',
+            'لأنك تفهمين أن القرب شعور.',
+            'لأنك تمنحينني فرحاً خالصاً.',
+            'لأنك تحبينني بكل جوارحك.',
+            'لأنك تجعلين اللحظة كافية.',
+            'لأنك تمنحينني دفئاً لا يبرد.',
+            'لأنك تفهمين معنى المودة.',
+            'لأنك تبقين تاج حكايتنا.',
+            'لأنك تمنحينني أملاً لا ينطفئ.',
+            'لأنك تجعلين كل شيء أهون.',
+            'لأنك تفهمين شغفي الصغير.',
+            'لأنك تمنحينني حباً يليق بالخلود.',
+            'لأنك تحبينني بصفاء نادر.',
+            'لأنك تجعلين المساء أرق.',
+            'لأنك تمنحينني ثقة في الغد.',
+            'لأنك تفهمين قيمة الوفاق.',
+            'لأنك تبقين نبضي الذي لا يهدأ.',
+            'لأنك تمنحينني رقة لا تنتهي.',
+            'لأنك تجعلين قلبي يختارك كل مرة.',
+            'لأنك تفهمين أن الحب عهد.',
+            'لأنك تمنحينني جمالاً لا يخبو.',
+            'لأنك يا جوجو.. الحكاية كلها.'
+        ];
+
+        const STORAGE_KEYS = {
+            memories: 'hikayetna_lux_memories_v1',
+            dedications: 'hikayetna_lux_dedications_v1',
+            bucket: 'hikayetna_lux_bucket_v1',
+            customEnvelopes: 'hikayetna_lux_envelopes_v1',
+            cloudConfig: 'hikayetna_lux_cloud_cfg_v1'
+        };
+
+        const PINNED_MEMORY = {
+            id: 'pinned-first-meeting',
+            title: 'أول لقى بينا',
+            story: 'اللحظة التي استهلت بها حكايتنا الحلوة بين نودي وجوجو.',
+            author: 'نودي',
+            stamp: '2026 . 12 . 17',
+            pinned: true
+        };
+
+        /* =================================================================
+           VERBATIM LETTERS + CUSTOM SHARED ENVELOPES (نودي / جوجو)
+           ================================================================= */
+        let customEnvelopes = [];
+        let activeEnvelopeSender = 'نودي';
+        let combinedLetters = [];
+        let activeLetterIndex = 0;
+
+        /* =================================================================
+           LOCK SCREEN & PASSCODE (4009)
+           ================================================================= */
+        let enteredPin = '';
+        let isUnlocking = false;
+
+        function updatePinDots() {
+            const pips = document.querySelectorAll('#pinRow .pin-pip');
+            pips.forEach((pip, idx) => {
+                const filled = idx < enteredPin.length;
+                pip.classList.toggle('bg-champagne', filled);
+                pip.classList.toggle('border-champagne', filled);
+                pip.classList.toggle('scale-110', filled);
+            });
+        }
+
+        function setLockStatus(msg, isError = false) {
+            const statusEl = document.getElementById('lockStatus');
+            if (!statusEl) return;
+            statusEl.textContent = msg;
+            statusEl.className = isError
+                ? 'text-xs text-roseBeam mb-7'
+                : 'text-xs text-[#fff5f7]/50 mb-7';
+        }
+
+        function enterDigit(digit) {
+            if (isUnlocking || enteredPin.length >= 4) return;
+            enteredPin += String(digit);
+            updatePinDots();
+            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
+
+            if (enteredPin.length === 4) {
+                if (enteredPin === PASSCODE) {
+                    isUnlocking = true;
+                    setLockStatus('أهلاً بك يا جوجو...');
+                    const overlay = document.getElementById('lockOverlay');
+                    setTimeout(() => {
+                        if (overlay) {
+                            overlay.classList.add('opacity-0', 'pointer-events-none');
+                            setTimeout(() => overlay.classList.add('hidden'), 500);
+                        }
+                        enteredPin = '';
+                        updatePinDots();
+                        isUnlocking = false;
+                        showToast('تم فتح حكايتنا');
+                    }, 260);
+                } else {
+                    const pinRow = document.getElementById('pinRow');
+                    if (pinRow) {
+                        pinRow.classList.remove('is-shaking');
+                        void pinRow.offsetWidth;
+                        pinRow.classList.add('is-shaking');
+                    }
+                    setLockStatus('الرقم السري غير صحيح، حاولي مرة أخرى', true);
+                    setTimeout(() => {
+                        enteredPin = '';
+                        updatePinDots();
+                    }, 380);
+                }
+            }
+        }
+
+        function deleteDigit() {
+            if (isUnlocking || enteredPin.length === 0) return;
+            enteredPin = enteredPin.slice(0, -1);
+            updatePinDots();
+            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
+        }
+
+        function resetPin() {
+            if (isUnlocking) return;
+            enteredPin = '';
+            updatePinDots();
+            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
+        }
+
+        function lockSession() {
+            enteredPin = '';
+            isUnlocking = false;
+            updatePinDots();
+            setLockStatus('أدخلي الرقم السري لفتح الصفحات الخاصة');
+            const overlay = document.getElementById('lockOverlay');
+            if (overlay) {
+                overlay.classList.remove('hidden', 'pointer-events-none');
+                requestAnimationFrame(() => overlay.classList.remove('opacity-0'));
+            }
+            showToast('تم قفل حكايتنا');
+        }
+
+        window.enterDigit = enterDigit;
+        window.deleteDigit = deleteDigit;
+        window.resetPin = resetPin;
+        window.lockSession = lockSession;
+
+        function loadCustomEnvelopes() {
+// ... existing code ... -->
+        function copyActiveLetter() {
+            const l = combinedLetters[activeLetterIndex];
+            if (!l) return;
+            copyTextToClipboard(l.body, 'تم نسخ الرسالة');
+        }
+
+        /* =================================================================
+           FLOATING HEARTS CANVAS
+// ... existing code ... -->
+        function renderMemories() {
+            const list = document.getElementById('timelineList');
+            const items = [PINNED_MEMORY, ...memories];
+            list.innerHTML = items.map(m => `
+                <article class="relative hairline-card rounded-[24px] p-4">
+                    <span class="absolute -right-[22px] top-5 w-3 h-3 rounded-full ${m.pinned ? 'bg-champagne' : 'bg-roseBeam'} border-2 border-noir"></span>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-semibold text-champagne">${esc(m.author)}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-[#fff5f7]/50">${esc(m.stamp)}</span>
+                            ${!m.pinned ? `<button onclick="removeMemory('${m.id}')" class="text-[11px] text-[#fff5f7]/40 hover:text-roseBeam">حذف</button>` : ''}
+                        </div>
+                    </div>
+                    <h3 class="font-editorial text-xl font-bold text-[#fff5f7] mb-1">${esc(m.title)}</h3>
+                    <p class="text-xs text-[#fff5f7]/75 leading-relaxed">${esc(m.story)}</p>
+                </article>
+            `).join('');
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg);
+            } catch {
+                showToast('تعذر النسخ');
+            }
+        }
+
+        /* =================================================================
+           REASONS (150 UNIQUE IN JS, NON-REPEATING SHUFFLE)
+// ... existing code ... -->
