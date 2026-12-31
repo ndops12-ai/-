@@ -527,6 +527,7 @@
 
             <form onsubmit="saveCloudConfig(event)" class="space-y-2.5">
                 <input id="cfgApiKey" type="text" dir="ltr" placeholder="apiKey" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
+                <input id="cfgAuthDomain" type="text" dir="ltr" placeholder="authDomain (اختياري)" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
                 <input id="cfgProjectId" type="text" dir="ltr" placeholder="projectId" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
                 <input id="cfgAppId" type="text" dir="ltr" placeholder="appId (اختياري)" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
                 <input id="cfgRoomId" type="text" dir="ltr" placeholder="roomId (مثال: nodi-jojo-4009)" class="w-full rounded-xl bg-noir/75 border border-champagne/18 focus:border-roseBeam px-3.5 py-2.5 text-xs text-[#fff5f7] outline-none">
@@ -1136,6 +1137,7 @@
             };
             customEnvelopes.unshift(newEnv);
             saveCustomEnvelopes();
+            syncRoomToCloud();
             renderLetters();
             if (titleEl) titleEl.value = '';
             if (bodyEl) bodyEl.value = '';
@@ -1146,6 +1148,7 @@
         function removeCustomEnvelope(id) {
             customEnvelopes = customEnvelopes.filter(item => item.id !== id);
             saveCustomEnvelopes();
+            syncRoomToCloud();
             renderLetters();
             showToast('تم حذف الظرف');
         }
@@ -1236,6 +1239,7 @@
                 pinned: false
             });
             saveMemories();
+            syncRoomToCloud();
             renderMemories();
             if (titleEl) titleEl.value = '';
             if (storyEl) storyEl.value = '';
@@ -1245,6 +1249,7 @@
         function removeMemory(id) {
             memories = memories.filter(m => m.id !== id);
             saveMemories();
+            syncRoomToCloud();
             renderMemories();
             showToast('تم حذف الذكرى');
         }
@@ -1360,6 +1365,7 @@
 
             dedications.unshift({ id: 'song-' + Date.now(), title, link, message });
             saveMoreData();
+            syncRoomToCloud();
             renderDedications();
             if (titleEl) titleEl.value = '';
             if (linkEl) linkEl.value = '';
@@ -1370,6 +1376,7 @@
         function removeDedication(id) {
             dedications = dedications.filter(d => d.id !== id);
             saveMoreData();
+            syncRoomToCloud();
             renderDedications();
         }
 
@@ -1408,6 +1415,7 @@
             if (!text) return;
             bucketList.unshift({ id: 'wish-' + Date.now(), text, done: false });
             saveMoreData();
+            syncRoomToCloud();
             renderBucket();
             if (input) input.value = '';
             showToast('تمت إضافة الأمنية');
@@ -1416,6 +1424,14 @@
         function toggleWish(id) {
             bucketList = bucketList.map(w => w.id === id ? { ...w, done: !w.done } : w);
             saveMoreData();
+            syncRoomToCloud();
+            renderBucket();
+        }
+
+        function removeWish(id) {
+            bucketList = bucketList.filter(w => w.id !== id);
+            saveMoreData();
+            syncRoomToCloud();
             renderBucket();
         }
 
@@ -1446,22 +1462,126 @@
         /* =================================================================
            المزامنة والنسخ الاحتياطي JSON
            ================================================================= */
+        let cloudUnsubscribe = null;
+        let cloudDbInstance = null;
+        let cloudDocRef = null;
+        let cloudAuthReady = false;
+        let lastCloudUpdatedAt = 0;
+
         function loadCloudConfig() {
             try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.cloudConfig) || 'null'); } catch { return null; }
         }
 
-        function updateSyncUI() {
+        function updateSyncUI(stateText = '') {
             const cfg = loadCloudConfig();
             const dot = document.getElementById('headerSyncDot');
             const txt = document.getElementById('headerSyncText');
             const moreStatus = document.getElementById('moreSyncStatus');
-            const connected = !!(cfg && cfg.roomId);
+            const connected = !!(cfg && cfg.roomId && cfg.apiKey && cfg.projectId);
             if (dot) dot.className = connected ? 'w-2 h-2 rounded-full bg-roseBeam' : 'w-2 h-2 rounded-full bg-champagne/55';
-            if (txt) txt.textContent = connected ? 'مزامنة' : 'محلي';
+            if (txt) txt.textContent = connected ? 'مباشر' : 'محلي';
             if (moreStatus) {
-                moreStatus.textContent = connected
-                    ? `غرفة المزامنة مفعّلة (${cfg.roomId})`
-                    : 'الوضع المحلي نشط (localStorage)';
+                moreStatus.textContent = stateText || (connected
+                    ? `مزامنة فورية مفعّلة (${cfg.roomId})`
+                    : 'الوضع المحلي نشط (localStorage)');
+            }
+        }
+
+        async function connectCloudSync() {
+            if (cloudUnsubscribe) {
+                try { cloudUnsubscribe(); } catch {}
+                cloudUnsubscribe = null;
+            }
+            cloudAuthReady = false;
+            cloudDbInstance = null;
+            cloudDocRef = null;
+
+            const cfg = loadCloudConfig();
+            if (!cfg || !cfg.roomId || !cfg.apiKey || !cfg.projectId) {
+                updateSyncUI();
+                return;
+            }
+
+            try {
+                updateSyncUI('جاري الاتصال بالغرفة المشتركة...');
+                const [appMod, authMod, fsMod] = await Promise.all([
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+                ]);
+
+                const firebaseConfig = {
+                    apiKey: cfg.apiKey,
+                    authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
+                    projectId: cfg.projectId,
+                    appId: cfg.appId || undefined
+                };
+
+                const appId = cfg.appId || 'hikayetna-room';
+                const appName = 'hikayetna_' + cfg.roomId;
+                const app = appMod.initializeApp(firebaseConfig, appName);
+                const auth = authMod.getAuth(app);
+                await authMod.signInAnonymously(auth);
+
+                const db = fsMod.getFirestore(app);
+                const safeRoom = encodeURIComponent(cfg.roomId);
+                const docRef = fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'hikayetna_rooms', safeRoom);
+
+                cloudDbInstance = { fsMod, docRef };
+                cloudDocRef = docRef;
+                cloudAuthReady = true;
+
+                cloudUnsubscribe = fsMod.onSnapshot(
+                    docRef,
+                    (snap) => {
+                        if (!snap.exists()) {
+                            syncRoomToCloud();
+                            updateSyncUI(`غرفة مشتركة جاهزة (${cfg.roomId})`);
+                            return;
+                        }
+                        const data = snap.data() || {};
+                        const remoteUpdated = Number(data.updatedAt || 0);
+                        if (remoteUpdated > lastCloudUpdatedAt) {
+                            lastCloudUpdatedAt = remoteUpdated;
+                            if (Array.isArray(data.memories)) { memories = data.memories; saveMemories(); }
+                            if (Array.isArray(data.customEnvelopes)) { customEnvelopes = data.customEnvelopes; saveCustomEnvelopes(); }
+                            if (Array.isArray(data.dedications)) { dedications = data.dedications; }
+                            if (Array.isArray(data.bucketList)) { bucketList = data.bucketList; }
+                            saveMoreData();
+                            renderMemories();
+                            renderLetters();
+                            renderDedications();
+                            renderBucket();
+                        }
+                        updateSyncUI(`متصل لحظياً مع جوجو (${cfg.roomId})`);
+                    },
+                    () => {
+                        updateSyncUI('تعذر الاتصال السحابي؛ الوضع المحلي يعمل');
+                    }
+                );
+            } catch {
+                updateSyncUI('تحقق من بيانات الغرفة؛ الوضع المحلي يعمل');
+            }
+        }
+
+        async function syncRoomToCloud() {
+            if (!cloudAuthReady || !cloudDbInstance || !cloudDocRef) return;
+            try {
+                const nowTs = Date.now();
+                lastCloudUpdatedAt = nowTs;
+                await cloudDbInstance.fsMod.setDoc(
+                    cloudDocRef,
+                    {
+                        updatedAt: nowTs,
+                        memories,
+                        customEnvelopes,
+                        dedications,
+                        bucketList
+                    },
+                    { merge: true }
+                );
+            } catch {
+                updateSyncUI('تعذر إرسال التحديث للسحابة');
             }
         }
 
@@ -1469,6 +1589,7 @@
             const cfg = loadCloudConfig() || {};
             const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
             setVal('cfgApiKey', cfg.apiKey);
+            setVal('cfgAuthDomain', cfg.authDomain);
             setVal('cfgProjectId', cfg.projectId);
             setVal('cfgAppId', cfg.appId);
             setVal('cfgRoomId', cfg.roomId);
@@ -1485,6 +1606,7 @@
             e.preventDefault();
             const cfg = {
                 apiKey: document.getElementById('cfgApiKey')?.value.trim() || '',
+                authDomain: document.getElementById('cfgAuthDomain')?.value.trim() || '',
                 projectId: document.getElementById('cfgProjectId')?.value.trim() || '',
                 appId: document.getElementById('cfgAppId')?.value.trim() || '',
                 roomId: document.getElementById('cfgRoomId')?.value.trim() || ''
@@ -1493,9 +1615,17 @@
             updateSyncUI();
             closeSyncModal();
             showToast('تم حفظ إعدادات المزامنة');
+            connectCloudSync();
         }
 
         function disconnectCloudSync() {
+            if (cloudUnsubscribe) {
+                try { cloudUnsubscribe(); } catch {}
+                cloudUnsubscribe = null;
+            }
+            cloudAuthReady = false;
+            cloudDbInstance = null;
+            cloudDocRef = null;
             try { localStorage.removeItem(STORAGE_KEYS.cloudConfig); } catch {}
             updateSyncUI();
             closeSyncModal();
@@ -1634,6 +1764,7 @@
             renderDedications();
             renderBucket();
             updateSyncUI();
+            connectCloudSync();
             updateCounter();
             setInterval(updateCounter, 1000);
         })();
